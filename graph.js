@@ -373,7 +373,7 @@ const Diagram=(()=>{
       let t=(p.ray??Math.atan2(p.y-box.y,p.x-box.x))+(idx-(others.length-1)/2)*.85;
       if(p.tree||G.kind==='abelian'&&P[0].next[1]!==0&&P[0].next[2]!==0)t=-Algebra.dirs.indexOf(c)*tau/4;
       const h=p.r+(p.tree?[0,0,35,20,9,5][G.radius]:p.ray!==undefined?10:32),q={x:p.x+h*Math.cos(t),y:p.y+h*Math.sin(t),r:0};
-      return line(c>0?p:q,c>0?q:p,g,two,0,true);
+      return '<g data-tail="'+i+'">'+line(c>0?p:q,c>0?q:p,g,two,0,true)+'</g>';
     }).join('');
     const dots=P.map((p,i)=>{
       const original=p.number?String(p.number):vertexLabel(p,names,i===G.home);

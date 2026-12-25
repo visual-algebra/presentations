@@ -49,13 +49,41 @@ const Motion=(()=>{
       tracks.push({p,q,base,enter,exit,node,opacity:Number(el.getAttribute('opacity')||1)});
       return tracks.length-1;
     }
-    const oldIds=original.map((p,i)=>track(prev[i],p,G.nodes[to[i]]||G.nodes[0],old.nodes[i].r,false,map[i]<0));
-    const newIds=G.nodes.map((p,i)=>reverse[i]>=0?oldIds[reverse[i]]:track(next[i],original[from[i]]||original[0],p,p.r,true,false));
-    const lines=old.edges.map(e=>({...e,i:oldIds[e.i],j:oldIds[e.j]}));
-    for(const e of G.edges)if(reverse[e.i]<0||reverse[e.j]<0)lines.push({...e,i:newIds[e.i],j:newIds[e.j]});
+    // As in the n-gon neighborhood slider, shared vertices carry their
+    // destination artwork throughout the walk. Only departing branches
+    // retain old artwork. The collapse animation still needs every source.
+    let lines;
+    if(walking){
+      const visible=el=>el?.querySelector(svg.classList.contains('detail')?'text':'text:not(.fine)');
+      G.nodes.forEach((q,j)=>{
+        const i=reverse[j],enter=i<0;
+        const k=track(next[j],original[from[j]]||original[0],q,q.r,enter,false);
+        const v=tracks[k];
+        if(enter)return;
+        const before=visible(prev[i]),after=visible(v.node);
+        if(before&&!after){
+          v.fadeOut=before.cloneNode(true);
+          v.fadeOut.setAttribute('transform','scale('+q.r/old.nodes[i].r+')');
+          v.node.append(v.fadeOut);
+        }else if(!before&&after)v.fadeIn=after;
+      });
+      const ids=map.map((j,i)=>j>=0?j:track(prev[i],original[i],G.nodes[to[i]]||G.nodes[0],old.nodes[i].r,false,true));
+      lines=G.edges.map(e=>({...e,traced:svg.querySelector('[data-edge="'+[e.i,e.j,e.c].join()+'"]')?.classList.contains('traced')}));
+      for(const e of old.edges)if(map[e.i]<0||map[e.j]<0)lines.push({...e,i:ids[e.i],j:ids[e.j]});
+      for(const tail of svg.querySelectorAll('[data-tail]')){
+        const v=tracks[+tail.dataset.tail],copy=tail.cloneNode(true);
+        copy.setAttribute('transform','translate('+(-v.q.x)+' '+(-v.q.y)+')');
+        v.node.prepend(copy);
+      }
+    }else{
+      const oldIds=original.map((p,i)=>track(prev[i],p,G.nodes[to[i]]||G.nodes[0],old.nodes[i].r,false,map[i]<0));
+      const newIds=G.nodes.map((p,i)=>reverse[i]>=0?oldIds[reverse[i]]:track(next[i],original[from[i]]||original[0],p,p.r,true,false));
+      lines=old.edges.map(e=>({...e,i:oldIds[e.i],j:oldIds[e.j]}));
+      for(const e of G.edges)if(reverse[e.i]<0||reverse[e.j]<0)lines.push({...e,i:newIds[e.i],j:newIds[e.j]});
+    }
     const actual=[svg.querySelector(':scope>.edges'),svg.querySelector(':scope>.vertices')];
     frame(svg,layer,walking?620:1050,t=>{
-      const reveal=Math.max(0,(t-.76)/.24);
+      const reveal=walking?0:Math.max(0,(t-.76)/.24);
       actual.forEach(el=>el.style.opacity=reveal);layer.style.opacity=1-reveal;
       for(const v of tracks){
         const {p,q}=v;
@@ -64,12 +92,14 @@ const Motion=(()=>{
         v.alpha=v.enter?t:v.exit?1-t:1;
         v.node.setAttribute('transform','translate('+v.x+' '+v.y+') scale('+v.r/v.base+')');
         v.node.setAttribute('opacity',v.alpha*v.opacity);
+        v.fadeOut?.setAttribute('opacity',1-t);
+        v.fadeIn?.setAttribute('opacity',t);
       }
-      edges.innerHTML=lines.map(({i,j,c,two,bend})=>{
+      edges.innerHTML=lines.map(({i,j,c,two,bend,traced})=>{
         const p=tracks[i],q=tracks[j];
-        if(i!==j&&Math.hypot(p.x-q.x,p.y-q.y)<p.r+q.r+4)return '';
-        const d=i===j?Diagram.loop(p,c,G.rank):Diagram.line(p,q,c,two,(bend||0)*fit*(1-t));
-        return '<g opacity="'+Math.min(p.alpha,q.alpha)+'">'+d+'</g>';
+        if(i!==j&&Math.hypot(p.x-q.x,p.y-q.y)<p.r+q.r+(walking?0:4))return '';
+        const d=i===j?Diagram.loop(p,c,G.rank):Diagram.line(p,q,c,two,(bend||0)*(walking?1:fit*(1-t)));
+        return '<g '+(traced?'class="traced" ':'')+'opacity="'+Math.min(p.alpha,q.alpha)+'">'+d+'</g>';
       }).join('');
     },()=>actual.forEach(el=>el.style.opacity=''));
   }
@@ -93,9 +123,16 @@ const Motion=(()=>{
     frame(svg,marker,duration,t=>{
       const u=t*arcs.length,arc=arcs[Math.min(arcs.length-1,Math.floor(u))];
       const {path,back,len,p,q}=arc,f=u%1;
-      const point=path.getPointAtLength(len*(back?1-f:f));
+      // Include the portions concealed by the endpoint discs. Otherwise
+      // the traveler jumps across a vertex between successive edges.
+      const offset=f*(len+p.r+q.r)-p.r;
+      const d=Math.max(0,Math.min(len,offset));
+      const point=path.getPointAtLength(back?len-d:d);
       const local=point.matrixTransform(svg.getScreenCTM().inverse().multiply(path.getScreenCTM()));
-      marker.setAttribute('cx',local.x);marker.setAttribute('cy',local.y);
+      const center=offset<0?p:q;
+      const weight=Math.abs(offset-d)/center.r;
+      marker.setAttribute('cx',local.x+(center.x-local.x)*weight);
+      marker.setAttribute('cy',local.y+(center.y-local.y)*weight);
       marker.setAttribute('r',Math.min(10,Math.max(4,Math.min(p.r,q.r)*.46)));
     });
   }

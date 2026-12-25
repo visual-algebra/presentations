@@ -422,7 +422,7 @@
       for(const {i,summary} of m.previous)log[i].summary=summary;
       if(!refresh)replay=prev.length&&m.graph.map.some(i=>i>=0)?{old,next:m.graph}:null;
       else replay=null;
-      renderEditor();outcome();history();draw(true);
+      renderEditor();outcome();history();draw(!moving);
       if(animate&&motionMerge.checked)play();
       if(moving&&old&&motionMoves.checked&&view!=='target')Motion.morph(plots[0],old,names,labels,true);
       schedule();

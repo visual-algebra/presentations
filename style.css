@@ -405,3 +405,4 @@ dialog .heading .tools{margin-left:auto}
 .sequence-choice>span:nth-child(2){overflow-wrap:anywhere}
 .all-groups .group-choice b{font-size:17px}
 @media(max-width:540px){.sequence-choice svg{width:58px;height:60px}.all-groups .group-choice b{font-size:14px}}
+.morph text.fine{visibility:hidden}.detail .morph text.fine{visibility:visible}
