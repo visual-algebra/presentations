@@ -46,6 +46,18 @@ const {pathToFileURL}=require('node:url');
   assert.equal(await p.inputValue('#relation'),'s⁻¹ = r³s');
   await click('#direction');
   assert.equal(await p.inputValue('#relation'),'s⁻¹ = sr³');
+  await click('#direction');
+  await click('#home-link');
+  await click('[data-key=dic6]');
+  await click('a[href="#player/dic6/4"]');await idle();
+  for(const count of [1,2,3]){
+   await click('[data-action=next]:visible');
+   await p.waitForSelector('#rules:has-text("Step '+count+' of 3")');await idle();
+   if(count===2)assert.match(await p.innerText('#group'),/24/);
+  }
+  assert.match(await p.innerText('#group'),/12/);
+  assert.match(await p.innerText('#message'),/Minimal, but not minimum/);
+  assert.equal(await p.locator('#plot .vertex:has-text("r⁵s")').count(),1);
   assert.deepEqual(errors,[]);
   console.log('Back, direction, walk, draft, history and player checks passed.');
  }finally{await browser.close()}

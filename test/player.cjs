@@ -10,3 +10,7 @@ for(const g of groups){
  }
 }
 console.log('Verified',count,'presentations for',groups.length,'group choices.');
+// Each of the three relations is indispensable even though a pair suffices.
+const triple=groups.find(g=>g.id==='dic6').options[4];
+const rows=A.parse(triple.rules.join(','),triple.names);
+assert.deepEqual(rows.map((_,i)=>A.solve(rows.filter((_,j)=>j!==i).map(r=>r.rel),triple.names).size),[Infinity,Infinity,24]);

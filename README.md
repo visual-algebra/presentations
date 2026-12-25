@@ -6,13 +6,15 @@ Open [Group presentations.html](dist/Group%20presentations.html) in a browser. T
 
 ## Home and presentation player
 
-Choose a group on the home page, or open **All 23 groups**. The 94 presentations include changes of generators, short presentations, redundant equations and hidden groups. Select a presentation to start at its free group. Drag equations or use the arrows to rearrange unapplied steps.
+Choose a group on the home page, or open **All 23 groups**. The 95 presentations include changes of generators, short presentations, redundant equations and hidden groups. Select a presentation to start at its free group. Drag equations or use the arrows to rearrange unapplied steps.
 
 - **Manual** applies one equation with **Next relation**.
 - **Animate** offers three speeds. Play, pause, resume or play the sequence again. Undo pauses playback and backs up one step. Reset returns to the free group with the chosen ordering. The full history remains available until a new step replaces the redo branch.
 - **Animate moves** slides the visible neighborhood around you as you walk. On complete graphs a marker follows the edges. The identity is gold, your position is mint, and other group vertices are gray.
 - **Animate collapse** tracks old vertices to their images when adding equations. Both animation options start on unless your system requests reduced motion.
 - **Expand** keeps playback controls available. Select **Home** in the header to return to the activity directory.
+
+Try **Dic₆ → Three essential relations**. Removing r⁶ = 1 leaves a group of order 24. Removing s² = r³ allows s to have infinite order. Removing sr = r⁵s leaves a group mapping onto C₃ ∗ C₂. Compare **Two relations**. Conjugation by s there inverts r, so the shared power r³ = s² forces r³ = r⁻³. Writing r⁵ instead of r⁻¹ makes the order-six relation essential.
 
 A lesson to try is **Dic₆ → Four relations**. Apply the shared power last to get 24 vertices just before the final collapse. Then reset and bring the last two equations to the front. Which steps now leave the graph unchanged?
 
@@ -70,7 +72,7 @@ The editor accepts arbitrary equations in free play. It never filters free play 
 ## Development
 
 - `sequences.js` provides the presentations for the player. `motion.js` interpolates graph neighborhoods, carries vertices through quotients and follows moves on complete graphs.
-- `node test/player.cjs` verifies all 94 presentations by isomorphism. `node test/player-browser.cjs` checks the home page, playback and animated walks in Chrome.
+- `node test/player.cjs` verifies all 95 presentations by isomorphism. `node test/player-browser.cjs` checks the home page, playback and animated walks in Chrome.
 
 - `algebra.js` implements parsing, exact normal forms, enumeration, local graphs, isomorphism checks and relation tests.
 - `catalog.js` contains the activities and their solutions. `graph.js` lays out and draws the graphs. `app.js` handles the editor, worker, history and walking.

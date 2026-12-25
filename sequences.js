@@ -25,6 +25,7 @@ function sequences(catalog){
       add('Two relations',t.rules.slice(2));
       add('Reversing a power',r+'^'+m+'='+s+'2,'+s+r+'='+r+'^-1'+s);
       add('Three paths to one vertex','a2=b'+m+',(ab)2=a2','ab');
+      if(t.id==='dic6')add('Three essential relations','s2=r3,sr=r5s,r6');
       if(m===2)add('Two commutators','ab=b3a,ba=a3b','ab');
     }else if(['a4','s4','a5'].includes(t.id)){
       const n={a4:3,s4:4,a5:5}[t.id];

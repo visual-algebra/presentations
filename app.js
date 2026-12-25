@@ -447,7 +447,9 @@
     let msg='',good=false;
     if(mode==='player'&&count===rows.length){
       good=size===activity.order;
-      if(good)msg='Complete · '+activity.title+' of order '+order(size)+'. Try a different order or another presentation.';
+      if(good&&activity.id==='dic6/4'){
+        msg='Minimal, but not minimum. Without the order-six relation, the group has order 24. Dropping either other relation gives an infinite group. Compare “Two relations”.';
+      }else if(good)msg='Complete · '+activity.title+' of order '+order(size)+'. Try a different order or another presentation.';
     }else if(mode==='mystery'&&count===rows.length){
       msg='You found '+activity.answer+'. Open the explanation to see why.';good=true;
     }else if(mode==='collapse'&&size===1){
