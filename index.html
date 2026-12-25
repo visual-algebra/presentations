@@ -12,6 +12,7 @@
   <script defer src="graph.js"></script>
   <script defer src="sequences.js"></script>
   <script defer src="motion.js"></script>
+  <script defer src="projection.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -29,6 +30,7 @@
       <nav aria-label="Activities">
         <button id="go-back" data-action="go-back" aria-label="Back" title="Back">← <span>Back</span></button>
         <a id="home-link" href="#home">Home</a>
+        <button data-action="groups">Groups <span data-icon="down"></span></button>
         <button data-action="free">Free play</button>
         <button data-action="explore">Explore <span data-icon="down"></span></button>
         <button data-action="challenges">Challenges <span data-icon="down"></span></button>
@@ -84,7 +86,19 @@
             <button data-action="expand"><span data-icon="expand"></span> Expand</button>
           </div>
         </div>
-        <div id="motion-tools"><label><input type="checkbox" id="animate-move"> Animate moves</label><label><input type="checkbox" id="animate-merge"> Animate collapse</label></div>
+        <div id="motion-tools"><label><input type="checkbox" id="animate-move"> Animate moves</label><label><input type="checkbox" id="animate-merge"> Animate collapse</label>
+          <label id="color-option"><input type="checkbox" id="color-nodes"> Color nodes</label>
+          <label id="layout-option" hidden>Layout <select id="layout"></select></label>
+        </div>
+        <div id="color-panel" hidden>
+          <div class="color-settings">
+            <span id="color-target"></span>
+            <select id="color-group" aria-label="Color by group"></select>
+            <label><input type="checkbox" id="original-words"> Original words</label>
+          </div>
+          <div id="color-key" aria-label="Follow a color"></div>
+          <p id="color-caption"></p>
+        </div>
         <div id="switch" hidden></div>
         <div class="view">
           <div id="plot"></div>
@@ -103,7 +117,7 @@
   </main>
   <footer class="wrap"><a href="https://visual-algebra.github.io/">Visual Algebra</a><span>Group presentations</span><button data-action="limits">How are orders determined?</button></footer>
   <dialog id="dialog" aria-labelledby="dialog-title">
-    <div class="row heading"><h2 id="dialog-title"></h2><button data-action="close" aria-label="Close"><span data-icon="close"></span></button></div>
+    <div class="row heading"><h2 id="dialog-title"></h2><div class="tools"><a class="link" href="#home">Home</a><button data-action="close" aria-label="Close"><span data-icon="close"></span></button></div></div>
     <div id="content"></div>
   </dialog>
 </body>

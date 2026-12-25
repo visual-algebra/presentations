@@ -6,6 +6,7 @@ function makeAlgebra(rank=2) {
   const sub=n=>[...String(n)].map(c=>subs[c]).join('');
   const sup=n=>[...String(n)].map(c=>c==='-'?'⁻':digits[c]).join('');
   const cyclic=n=>n===1?'{e}':n?'C'+sub(n):'ℤ';
+  const abelianName=(a,b)=>a===1?cyclic(b):a===2&&b===2?'V₄':cyclic(a)+' × '+cyclic(b);
   const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
   const mod=(a,n)=>n?((a%n)+n)%n:a;
   const inv=w=>w.slice().reverse().map(x=>-x);
@@ -104,7 +105,7 @@ function makeAlgebra(rank=2) {
       return {name:d===1?'ℤ':'ℤ × '+cyclic(d),size:Infinity,index,
         key:w=>{const v=vector(w);return [det(v,unit),...v.map(x=>mod(x,d))].join()}};
     }
-    return {name:d===1?cyclic(index):cyclic(d)+' × '+cyclic(index/d),size:index,index,
+    return {name:abelianName(d,index/d),size:index,index,
       key:w=>{const v=vector(w);return vs.map(u=>mod(det(v,u),index)).join()}};
   }
   function elementary(rs,names){
@@ -503,9 +504,14 @@ function makeAlgebra(rank=2) {
     if(rank===3||!M.table||M.size===1)return M.name;
     if(M.table[0][1]!==undefined&&M.key([1,2])===M.key([2,1])){
       const exponent=Math.max(...ordersOf(M.table).orders);
-      return M.size===exponent?cyclic(exponent):cyclic(M.size/exponent)+' × '+cyclic(exponent);
+      return abelianName(M.size/exponent,exponent);
     }
     for(const t of library)if(t.order===M.size&&isomorphic(M,target(t)))return t.name;
+    // The two 24-element groups above Dic₆ have different Sylow 2-subgroups.
+    if(M.size===24)for(const [a,b] of [[3,8],[6,4]]){
+      const T=target({order:24,names:['a','b'],rules:['a'+a,'b'+b,'ba=a^-1b']});
+      if(isomorphic(M,T))return cyclic(a)+' ⋊ '+cyclic(b);
+    }
     if(M.size===20&&isomorphic(M,target({order:20,names:['a','b'],rules:['a5','b4','ba=a2b']})))return 'C₅ ⋊ C₄';
     const {product,orders}=ordersOf(M.table);
     if(M.size%2===0)for(let r=1;r<M.size;r++)if(orders[r]===M.size/2){
@@ -518,7 +524,7 @@ function makeAlgebra(rank=2) {
     }
     return '';
   }
-  function testRemoval(rs,i,M,names){
+  function testRemoval(rs,i,M,names,library=[]){
     const w=rs[i],rest=rs.filter((_,j)=>i!==j),other=solve(rest,names);
     let status='Unknown';
     if(!w.big&&!w.length)status='Redundant';
@@ -529,7 +535,7 @@ function makeAlgebra(rank=2) {
       if(L.key(w)!==L.key([]))status='Needed';
       else if(!w.big&&rest.some(v=>!v.big&&v.length===w.length&&[v,inv(v)].some(a=>a.some((_,k)=>w.every((x,j)=>x===a[(k+j)%a.length])))))status='Redundant';
     }
-    return {status,size:other.size,name:other.name,reason:other.reason};
+    return {status,size:other.size,name:identify(other,library),reason:other.reason};
   }
   function inspect({rows,names,radius,walk,old,library=[],goal,checks=true,pending=[]}){
     if(rank===2&&names.length===3)return makeAlgebra(3).inspect({rows,names,radius,walk,old,checks:false,pending});
@@ -537,7 +543,7 @@ function makeAlgebra(rank=2) {
     const M=solve(rs,names);
     const match=goal&&M.size===goal.order&&rs.every(w=>target(goal).key(w)===0);
     const name=match?goal.name:identify(M,library);
-    const tests=checks?rs.map((_,i)=>testRemoval(rs,i,M,names)):[];
+    const tests=checks?rs.map((_,i)=>testRemoval(rs,i,M,names,library)):[];
     const previous=pending.map(({i,rows})=>{
       const rels=rows.filter(r=>!r.off).map(r=>r.rel),other=solve(rels,names);
       const same=goal&&other.size===goal.order&&rels.every(w=>target(goal).key(w)===0);

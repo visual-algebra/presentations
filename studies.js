@@ -51,7 +51,7 @@ const Studies=(()=>{
       'Conjugating twice gives r = r⁹, so the order of r divides both 8 and 7. Only the two layers survive.'],
     tetra:['a2,b2,c2,abc',
       'Reading a, b, c around a triangle returns to the start at exactly four vertices. Try the same colors from a neighboring vertex. This coloring fails even though another decoration of the skeleton gives A₄.',
-      'If abc = e everywhere, then c = ba. Since c² = e, ab = ba. The two independent involutions give C₂ × C₂. Each resulting vertex collects three of the original twelve.'],
+      'If abc = e everywhere, then c = ba. Since c² = e, ab = ba. The two independent involutions give V₄. Each resulting vertex collects three of the original twelve.'],
     squares:['r4,s2,(r2s)5,r3s=(r2s)2r',
       'This is a genuine Cayley graph. Put x = r²s. Check x⁵ = e and rx = x²r at all twenty starts. The red cycles have length four.',
       'Because s = r²x, every word reduces to xⁱrʲ with at most 5 × 4 possibilities. The equations hold everywhere and the graph is connected, so at least 20 are needed. The group is C₅ ⋊ C₄ with doubling action.'],

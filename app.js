@@ -198,7 +198,7 @@
       const key=tab+'/'+t.id,done=get('done.'+key);
       let inside='';
       if(tab==='regular'){
-        const {box:b,html}=Diagram.draw(Studies.source(t),t.names,false);
+        const {box:b,html}=Diagram.preview(Studies.source(t),t.names);
         inside='<svg viewBox="'+[b.x-b.width/2,b.y-b.height/2,b.width,b.height].join(' ')+'" aria-hidden="true">'+html+'</svg><b>'+t.title+'</b><small>'+t.next.length+' vertices</small>';
       }else if(tab==='build'){
         const G=A.graph(A.target(t)),{box:b,html}=Diagram.preview(G,t.names);
@@ -227,8 +227,9 @@
       '<p>Try <a class="link" href="#example/large">Ten million vertices</a> and turn off the long relation. Watch the order as well as the graph.</p>');
   }
   function help(){
+    const colors='<h3>Color nodes</h3><p>Color each word by its endpoint in the selected group. In D₃, for example, both directions of a flip lead to the same blue vertex. Choose a color to follow the vertices that will merge. Turn on Original words to see how different paths reach that element.</p>';
     if(mode==='player'){
-      modal('Play a presentation','<p>Select a presentation and drag its equations into order, or use the arrows. Manual advances one relation at a time. Animate plays the sequence at your chosen speed.</p><p>Undo pauses playback and removes the last applied relation. You can rearrange any remaining steps. Reset returns to the free group with your chosen order.</p><p>Gold marks the identity. Mint marks your current vertex. Try walking before a collapse, then follow the same word in the new graph.</p>');return;
+      modal('Play a presentation','<p>Select a presentation and drag its equations into order, or use the arrows. Manual advances one relation at a time. Animate plays the sequence at your chosen speed.</p><p>Undo pauses playback and removes the last applied relation. You can rearrange any remaining steps. Reset returns to the free group with your chosen order.</p><p>Gold marks the identity. Mint marks your current vertex. Try walking before a collapse, then follow the same word in the new graph.</p>'+colors);return;
     }
     if(mode==='regular'){
       modal('The regularity test','<p>Read products from '+direction()+'. Every colored line without an arrow goes both ways. The numbers identify vertices in the original diagram.</p>'+
@@ -239,7 +240,7 @@
     }
     modal('Group presentations','<p>Begin with the free group on two generators. In '+math('⟨a, b | ab = ba⟩')+' the bar means “subject to.” Starting anywhere, the two paths must end together. All consequences of that identification also apply.</p>'+
       '<h3>Read the graph</h3><p>Read products from '+direction()+'. Walking a then b gives '+math(rtl?'ba':'ab')+'. Use the direction button to change notation while keeping your path.</p><p>Gold marks the identity. Mint marks your current vertex. Gray vertices all have the same status. Follow a colored arrow for a generator and go against it for its inverse. A solid line without an arrow goes both ways. A loop stays at the same vertex. Select a vertex to move there, or use the four walk buttons. Drag the diagram to pan.</p>'+
-      '<h3>Experiment</h3><p>Switch equations off, edit them or remove them. Click any history entry to revisit that presentation. Export saves your sequence, the intermediate groups and the reasons for their orders.</p>'+
+      colors+'<h3>Experiment</h3><p>Switch equations off, edit them or remove them. Click any history entry to revisit that presentation. Export saves your sequence, the intermediate groups and the reasons for their orders.</p>'+
       '<h3>Minimal or minimum?</h3><p>A minimal set has no dispensable equation. A minimum set has the fewest equations among all presentations using these two generators. A minimum within a supplied list can be larger than the unrestricted minimum.</p>'+
       '<p>For a finite group on two formal generators you need at least two equations. One relation imposes at most one linear condition on the two exponent sums, leaving an infinite abelian quotient.</p>'+
       '<div class="tabs" style="margin:18px 0 0">'+btn('syntax','Input guide')+btn('limits','Order and limits')+btn('trim','Try removing relations')+'</div>');
@@ -257,7 +258,7 @@
     if(id)memory.set(id,{log,at});
     const home=!item&&kind!=='free';
     $('#go-back').hidden=home&&!window.history.state.fromApp;
-    $('#landing').hidden=!home;$('.workspace').hidden=home;$('#home-link').hidden=home;
+    $('#landing').hidden=!home;$('.workspace').hidden=home;$('#home-link').setAttribute('aria-current',home?'page':'false');
     $('#expanded-player').hidden=true;
     $('#activity').hidden=true;
     window.scrollTo(0,0);
@@ -272,6 +273,7 @@
     names=item?item.names:['a','b'];
     goal=['build','trim'].includes(mode)?C.targets.find(t=>t.id===k):null;
     target=goal?A.target(goal):null;
+    resetColors();
     view=mode==='build'?'target':mode==='regular'?'both':'mine';
     $('#board').classList.toggle('study',mode==='regular');
     $('#board h2').textContent=mode==='regular'?'Regularity test':'Cayley graph';
@@ -280,7 +282,7 @@
     if(mode==='regular')start=Studies.analyze(item,initial[inspectRow]).pass[0];
     ({log,at}=memory.get(id)||{log:[],at:-1});
     radius=names.length===3?2:3;walk=[];targetWalk=[];model=null;replay=null;
-    all('nav button').forEach(b=>b.classList.toggle('active',b.dataset.action===(goal?'challenges':item?'explore':'free')));
+    all('nav button').forEach(b=>b.classList.toggle('active',b.dataset.action===(goal?'challenges':mode==='player'?'groups':item?'explore':'free')));
     $('#activity').hidden=!item;
     if(item){
       const title=mode==='player'?'Present '+item.title+' · order '+item.order:mode==='build'?'Build '+goal.name:item.title;
@@ -445,10 +447,14 @@
     $('#group').innerHTML='<b>'+title.replace(/∗\[([^\]]+)\]/,'∗<sub>$1</sub>')+'</b><small>Order '+(size===null?'unknown':'= '+order(size))+'</small>';
     $('#why').textContent=(rtl&&reason.startsWith('Substitute ')?'Left-to-right notation. ':'')+reason;
     let msg='',good=false;
-    if(mode==='player'&&count===rows.length){
+    if(mode==='player'&&activity.id==='dic6/4'&&name==='C₃ ⋊ C₈'){
+      msg='Here s has order 8. Its square is r³, and it inverts r⁴ of order 3. Compare the 24 vertices in “Four relations”.';
+    }else if(mode==='player'&&activity.id==='dic6/0'&&name==='C₆ ⋊ C₄'){
+      msg='Here s has order 4. This group is also Dic₆ × C₂. No element has order 8. Compare “Three essential relations”.';
+    }else if(mode==='player'&&count===rows.length){
       good=size===activity.order;
       if(good&&activity.id==='dic6/4'){
-        msg='Minimal, but not minimum. Without the order-six relation, the group has order 24. Dropping either other relation gives an infinite group. Compare “Two relations”.';
+        msg='Minimal, but not minimum. Without the order-six relation, the group is C₃ ⋊ C₈ of order 24. Dropping either other relation gives an infinite group. Compare “Two relations”.';
       }else if(good)msg='Complete · '+activity.title+' of order '+order(size)+'. Try a different order or another presentation.';
     }else if(mode==='mystery'&&count===rows.length){
       msg='You found '+activity.answer+'. Open the explanation to see why.';good=true;
@@ -510,6 +516,57 @@
       link?.classList.add('traced');p=q;
     }
   }
+  const colorNodes=$('#color-nodes'),colorGroup=$('#color-group'),originalWords=$('#original-words');
+  let quotient=null,pinned=null,layoutStyle='';
+  colorGroup.innerHTML=C.targets.map(t=>'<option value="'+t.id+'">'+t.name+(t.variant?' · '+t.variant:'')+'</option>').join('');
+  function resetColors(){
+    quotient=null;pinned=null;layoutStyle='';
+    $('#layout-option').hidden=true;
+    $('#color-option').hidden=mode==='regular';
+    $('#color-panel').hidden=true;
+  }
+  function nodeColors(){
+    const enabled=colorNodes.checked&&mode!=='regular';
+    $('#color-panel').hidden=!enabled;
+    if(!enabled)return null;
+    const choose=['free','example'].includes(mode);
+    const t=choose?C.targets.find(g=>g.id===colorGroup.value):goal||activity;
+    if(!quotient||quotient.source!==t){
+      const marked=mode==='collapse'?{...t,order:1}:t;
+      quotient={source:t,...Projection.create(marked)};
+      pinned=null;
+    }
+    const group=choose||goal?t.name:mode==='player'?activity.title:'the final group';
+    colorGroup.hidden=!choose;
+    $('#color-target').textContent=choose?'Color by':'Color by '+group;
+    const ok=quotient.compatible(rows);
+    originalWords.parentElement.hidden=!ok;
+    $('#color-key').hidden=!ok;
+    if(!ok){
+      $('#color-caption').textContent='An active relation fails in '+group+'. Choose another group or undo that relation to restore the colors.';
+      return null;
+    }
+    const label=w=>w.length?fmt(w):'1';
+    const key=$('#color-key'),offset=key.scrollLeft;
+    key.innerHTML=quotient.images.map(({id,word,fill})=>btn('pin-image',math(label(word)),'',
+      'data-index="'+id+'" style="--swatch:'+fill+'" aria-pressed="'+(pinned===id)+'"')).join('');
+    key.scrollLeft=offset;
+    $('#color-caption').textContent=pinned===null?'Words with the same color end at the same element in '+group+'. Select a color to follow it.':
+      'Following '+label(quotient.images.find(x=>x.id===pinned).word)+' in '+group+'. Select it again to show all colors.';
+    const {image}=quotient;
+    return w=>{
+      const a=image(w);
+      return {...a,label:label(a.word),original:originalWords.checked,dim:pinned!==null&&a.id!==pinned};
+    };
+  }
+  function offerLayouts(){
+    const options=plots.map(p=>Diagram.layouts(p.G)).find(list=>list.length);
+    $('#layout-option').hidden=!options;
+    if(!options)return;
+    const field=$('#layout');
+    field.innerHTML=options.map(s=>'<option>'+s+'</option>').join('');
+    field.value=options.includes(layoutStyle)?layoutStyle:options[0];
+  }
   function draw(reset=false){
     if(!model)return;
     if(reset){zoom=1;pan=[0,0]}
@@ -517,7 +574,9 @@
     $('#switch').hidden=!goal;
     $('#switch').innerHTML=goal?[['mine','Your graph'],['target','Target · '+goal.name],['both','Both']].map(([k,v])=>btn(k,v,view===k?'active':'')).join(''):'';
     plots=[];
+    const paint=nodeColors();
     function figure(G,title,isGoal){
+      G.paint=paint;G.style=layoutStyle;
       const {box:b,html}=Diagram.draw(G,names,labels);
       plots.push({b,G,isGoal});
       return '<figure>'+(view==='both'?'<figcaption>'+title+'</figcaption>':'')+
@@ -531,7 +590,7 @@
       trace(svg,plots[i].G,plots[i].isGoal?targetWalk:walk);
       if(plots[i].isGoal)for(const v of bad)svg.querySelector('[data-index="'+v+'"]')?.classList.add('error');
     });
-    applyView();
+    offerLayouts();applyView();
     const targetOnly=view==='target',G=plots[0].G;
     $('#radius').hidden=targetOnly||mine.full;
     $('#depth').textContent='Radius '+mine.radius;
@@ -545,7 +604,7 @@
     const here=G.nodes[G.here];
     const word=fmt(w),short=here?Diagram.vertexLabel(here,names,G.here===G.home):word;
     $('#walk').innerHTML='<h3>'+(targetOnly?'Walk target':'Walk')+'</h3><div class="walk-keys">'+[1,-1,2,-2].map(c=>btn('step',math(fmt([c])),Math.abs(c)===1?'red':'blue','data-index="'+c+'"')).join('')+
-      ic('back','back','Undo last move',w.length?'':'disabled')+btn('home','Home','',w.length?'':'disabled')+'</div>'+
+      ic('back','back','Undo last move',w.length?'':'disabled')+btn('home','Reset walk','',w.length?'':'disabled')+'</div>'+
       '<div class="path">'+(w.length?'Path '+math(word)+(word!==short?' = '+math(short):''):'Start at '+math(short)+' or select a vertex')+'</div>'+
       (w.length&&!$('#entry').hidden&&(!goal||targetOnly&&word!==short)?btn('capture',goal?'Use relation':'Close this path','tint'):'');
   }
@@ -755,6 +814,11 @@
     }
   }
   document.addEventListener('change',e=>{
+    if(e.target.id==='layout'){layoutStyle=e.target.value;draw(true);return}
+    if([colorGroup,colorNodes,originalWords].includes(e.target)){
+      if(e.target!==originalWords)pinned=null;
+      draw();return;
+    }
     if(e.target.id==='speed'){delay=+e.target.value;schedule();return}
     const input=e.target.closest('#rules input');if(!input)return;
     const i=+input.dataset.index,r=rows[i],on=input.checked;
@@ -827,6 +891,7 @@
       case 'hint':modal('A hint for '+goal.name,note()+'<p>'+goal.hint+'</p>');break;
       case 'proof':proof();break;
       case 'check':if(!busy)modal('Check minimality','<p>'+$('#message').textContent+'</p><ol>'+model.tests.map((t,j)=>'<li>'+math(eq(active(rows)[j]))+' · '+t.status+'<br>Order without it = '+order(t.size)+'</li>').join('')+'</ol>');break;
+      case 'pin-image':pinned=pinned===i?null:i;draw();break;
       case 'labels':labels=!labels;b.setAttribute('aria-pressed',String(labels));draw();break;
       case 'expand':expand();break;
       case 'replay':play();break;

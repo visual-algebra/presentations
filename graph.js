@@ -8,8 +8,17 @@ const Diagram=(()=>{
     while(i!==undefined&&!out.includes(i)){out.push(i);i=nodes[i].next[g]}
     return i===out[0]?out:[];
   }
+  // Independent generators of coprime orders. Only the placement changes.
+  function layouts(G){
+    const P=G.nodes,N=P.length;
+    if(!G.full||G.xy||G.rank===3||![6,12].includes(N))return [];
+    const n=orbit(P,1).length,m=orbit(P,2).length;
+    if(n*m!==N||Math.min(n,m)<2||P[P[0].next[1]].next[2]!==P[P[0].next[2]].next[1])return [];
+    return N===6?['Rings','Circle','Grid']:['Grid','Circle'];
+  }
   function layout(G){
     const {nodes:P,edges:E,full}=G,N=P.length;
+    for(const p of P){delete p.grid;delete p.cycle;delete p.rim;delete p.layer}
     const put=(i,x,y,r=21)=>Object.assign(P[i],{x,y,r});
     const ring=(ids,R,r,offset=0)=>ids.forEach((i,j)=>put(i,...xy(R,offset-tau*j/ids.length),r));
     const n=orbit(P,1).length,m=orbit(P,2).length;
@@ -25,6 +34,7 @@ const Diagram=(()=>{
       const k=boundary.length/2;
       if(![[3,12],[4,24],[5,60]].some(([j,h])=>j===k&&h===N))return false;
       const border=new Set(boundary);
+      for(const v of border)P[v].rim=true;
       P.forEach((_,i)=>put(i,0,0));
       ring(boundary,260,19,Math.PI/k/2);
       for(let iter=0;iter<300;iter++)for(const [j,p] of P.entries())if(!border.has(j)){
@@ -42,15 +52,54 @@ const Diagram=(()=>{
     function finite(){
       if(N===1){put(0,0,0,32);return}
       if(N===2){put(0,-90,0,26);put(1,90,0,26);return}
+      const choices=layouts(G);
+      if(choices.length){
+        const style=choices.includes(G.style)?G.style:choices[0];
+        if(style!=='Rings'){
+          orbit(P,2).forEach((v,j)=>orbit(P,1,v).forEach((u,i)=>{
+            if(style==='Grid'){put(u,120*i,-120*j,23);P[u].grid=true}
+            else put(u,...xy(210,-tau*(i/n+j/m)),24);
+          }));
+          return;
+        }
+      }
       if((n===2&&m===3||n===3&&m===2)&&polyhedron(n===2?1:2))return;
       if(n===2&&m===2){
         const ids=[0];while(ids.length<N)ids.push(P[ids.at(-1)].next[ids.length%2?1:2]);
         ring(ids,185,Math.min(25,460/N),Math.PI/N);return;
       }
       const g=n>=m?1:2,h=3-g,a=orbit(P,g),k=a.length;
-      if(k===N){ring(a,185,Math.min(26,460/N),-Math.PI/2);return}
+      // The two order-24 stages of Dic₆. Use the actual permutation of
+      // each coset so that, for example, multiplication by s² advances
+      // three places on the 12-cycle in the second diagram.
+      if(N===24&&n===6&&m===4&&P[P[P[0].next[1]].next[2]].next[1]===P[0].next[2]){
+        let row=a;
+        for(const [j,R] of [332,250,168,86].entries()){
+          ring(row,R,25);
+          row.forEach((v,i)=>{
+            P[v].cycle=1;P[v].layer=j;
+            P[v].normal=Array(i).fill(1).concat(Array(j).fill(2));
+          });
+          row=row.map(i=>P[i].next[2]);
+        }
+        return;
+      }
+      if(N===24&&n===12&&m===8&&P[P[0].next[2]].next[2]===a[3]){
+        const inner=a.map(i=>P[i].next[2]);
+        ring(a,235,23);ring(inner,132,21,-Math.PI/4);
+        a.forEach((v,i)=>{
+          P[v].cycle=1;P[v].normal=Array(i).fill(1);
+          P[inner[i]].normal=P[v].normal.concat(2);
+        });
+        return;
+      }
+      if(k===N){
+        ring(a,185,Math.min(26,460/N),-Math.PI/2);
+        P.forEach(p=>p.cycle=g);return;
+      }
       if(k*2===N){
-        ring(a,215,Math.min(25,520/k));ring(a.map(i=>P[i].next[h]),110,Math.min(24,245/k));return;
+        ring(a,215,Math.min(25,520/k));ring(a.map(i=>P[i].next[h]),110,Math.min(24,245/k));
+        P.forEach(p=>p.cycle=g);return;
       }
       if(P[P[0].next[1]].next[2]===P[P[0].next[2]].next[1]&&n*m===N){
         orbit(P,2).forEach((v,j)=>orbit(P,1,v).forEach((u,i)=>{
@@ -61,7 +110,7 @@ const Diagram=(()=>{
         let row=a;
         for(const R of [305,210,115]){
           ring(row,R,Math.min(20,260/k));
-          row.forEach(i=>P[i].band=R);
+          row.forEach(i=>{P[i].band=R;P[i].cycle=g});
           row=row.map(i=>P[i].next[h]);
         }
         return;
@@ -166,7 +215,7 @@ const Diagram=(()=>{
   function arrow(x,y,t,s,c){
     return '<path d="M0 0 L-'+s+' -'+s*.48+' L-'+s*.78+' 0 L-'+s+' '+s*.48+' Z" transform="translate('+rnd(x)+' '+rnd(y)+') rotate('+rnd(t*360/tau)+')" fill="'+colors[c]+'"/>';
   }
-  function line(p,q,c,two,bend=0,dash=false,tip=0){
+  function line(p,q,c,two,bend=0,dash=false,tip=0,mini=false){
     const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);
     if(d<.01)return '';
     const mx=(q.x+p.x)/2-dy*bend/d,my=(q.y+p.y)/2+dx*bend/d;
@@ -174,25 +223,34 @@ const Diagram=(()=>{
     const x=rnd(q.x-(q.r+.8)*Math.cos(b)),y=rnd(q.y-(q.r+.8)*Math.sin(b));
     const w=Math.min(2.7,Math.max(.7,d*.063),dash?1.7:3);
     const D='M'+rnd(p.x+(p.r+.8)*Math.cos(a))+' '+rnd(p.y+(p.r+.8)*Math.sin(a))+' Q'+rnd(mx)+' '+rnd(my)+' '+x+' '+y;
+    if(mini&&!two){
+      // Center thumbnail arrows on the visible segment, away from the dots.
+      const sx=p.x+(p.r+.8)*Math.cos(a),sy=p.y+(p.r+.8)*Math.sin(a);
+      const len=Math.hypot(x-sx,y-sy),size=Math.min(tip,len*.85);
+      const t=Math.atan2(y-sy,x-sx);
+      return path(D,c,w,dash)+arrow((sx+2*mx+x)/4+.48*size*Math.cos(t),
+        (sy+2*my+y)/4+.48*size*Math.sin(t),t,size,c);
+    }
     return path(D,c,w,dash)+(two?'':arrow(x,y,b,tip||Math.min(w*3.65,Math.max(2,(d-p.r-q.r)*.48)),c));
   }
-  function loop(p,c,rank){
+  function loop(p,c,rank,mini=false){
     const sign=c===1?1:-1,r=p.r,x=p.x,y=p.y;
     const d='M'+(x+r*.68)+' '+(y-sign*r*.74)+' C'+(x+r*2.9)+' '+(y-sign*r*3.6)+' '+(x-r*2.9)+' '+(y-sign*r*3.6)+' '+(x-r*.68)+' '+(y-sign*r*.74);
-    const content=path(d,c,2.7)+arrow(x-r*.68,y-sign*r*.74,sign*.91,10,c);
+    const content=path(d,c,2.7)+arrow(x-r*.68,y-sign*r*.74,sign*.91,mini?24:10,c);
     return rank===3?'<g transform="rotate('+[0,0,-60,60][c]+' '+x+' '+y+')">'+content+'</g>':content;
   }
   // Verify the marked action before using the two aligned cosets.
   // This also works in free play and avoids guessing from the order alone.
   function alignedRings(G){
     const P=G.nodes,n=P.length/2;
-    if(!G.full||G.xy||G.rank===3||![3,4,6].includes(n))return false;
+    if(!G.full||G.xy||G.rank===3||P[0].cycle!==1||n<3||n>12||!Number.isInteger(n))return false;
     const outer=orbit(P,1),inner=outer.map(i=>P[i].next[2]);
     if(outer.length!==n||new Set([...outer,...inner]).size!==2*n)return false;
     const shift=P[inner[0]].next[2]===0?0:n/2;
-    if((shift===0&&n===6)||!Number.isInteger(shift))return false;
-    if(!inner.every((v,k)=>P[v].next[1]===inner[(k+n-1)%n]&&P[v].next[2]===outer[(k+shift)%n]))return false;
-    if(n===6)outer.forEach((v,k)=>{
+    if(!Number.isInteger(shift))return false;
+    const step=P[inner[0]].next[1]===inner[1]?1:-1;
+    if(!inner.every((v,k)=>P[v].next[1]===inner[(k+n+step)%n]&&P[v].next[2]===outer[(k+shift)%n]))return false;
+    if(n===6&&shift===3&&step===-1)outer.forEach((v,k)=>{
       // Keep shortest paths intact for the walk and collapse animations.
       P[v].normal=Array(k).fill(1);
       P[inner[k]].normal=P[v].normal.concat(2);
@@ -206,37 +264,54 @@ const Diagram=(()=>{
     return Algebra.format(rtl?w.slice().reverse():w,names);
   }
   function preview(G,names){return draw(G,names,false,true)}
-  function ringArc(p,q,tip){
+  function ringArc(p,q,c,tip,mini,two,angle){
     const R=Math.hypot(p.x,p.y),sign=Math.sign(p.x*q.y-p.y*q.x);
     const t=Math.atan2(q.y,q.x)-sign*2*Math.asin((q.r+2)/(2*R));
     const [x,y]=xy(R,t);
-    return path('M'+p.x+' '+p.y+' A'+R+' '+R+' 0 0 '+Number(sign>0)+' '+x+' '+y,1,3)
-      +arrow(x,y,t+sign*(Math.PI/2-tip*.35/R),tip,1);
+    const d=path('M'+p.x+' '+p.y+' A'+R+' '+R+' 0 0 '+Number(sign>0)+' '+x+' '+y,c,3);
+    if(two)return d;
+    tip=Math.min(tip,.88*(R*angle-p.r-q.r));
+    const theta=mini?Math.atan2(q.y,q.x)-sign*(angle/2-tip*.48/R):t;
+    return d+arrow(R*Math.cos(theta),R*Math.sin(theta),theta+sign*(Math.PI/2-tip*.35/R),tip,c);
   }
   function draw(G,names,labels=true,mini=false){
     const {nodes:P,edges:E,missing}=G;
     const box=layout(G),parallel=new Set(E.map(e=>[Math.min(e.i,e.j),Math.max(e.i,e.j),e.c].join()));
-    const aligned=alignedRings(G),tip=mini?19:13;
+    const aligned=alignedRings(G),tip=mini?Math.max(26,box.height*.071):13;
     if(aligned){
       Object.assign(box,{x:0,y:0,width:510,height:510});
       for(const p of P){
-        if(names[1]==='f'&&Math.hypot(p.x,p.y)<150){p.x*=107.5/110;p.y*=107.5/110}
-        p.r=29;
+        if(Math.hypot(p.x,p.y)<150){
+          const scale=P.length>12?1.15:107.5/110;
+          p.x*=scale;p.y*=scale;
+        }
+        p.r=Math.min(29,445/P.length);
       }
+    }
+    // One apparent dot size per thumbnail. Keep even the crowded inner
+    // cycle clear, with a little over six pixels per dot at card size.
+    if(mini&&G.full&&!G.xy&&P.length>=12){
+      const r=Math.min(box.height*.032,...P.map(p=>p.r));
+      P.forEach(p=>p.r=r);
     }
     let extraX=0,extraY=0;
     const arcs=E.map(edge=>{
       const {i,j,c,two}=edge;
       const p=P[i],q=P[j];
-      if(i===j)return '<g data-edge="'+i+','+j+','+c+'">'+loop(p,c,G.rank)+'</g>';
+      if(i===j)return '<g data-edge="'+i+','+j+','+c+'">'+loop(p,c,G.rank,mini)+'</g>';
       const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);
       let bend=0;
-      if(aligned){
-        if(c===1){
-          edge.bend=(p.x*q.y-p.y*q.x<0?1:-1)*d*Math.tan(Math.PI/P.length);
-          return '<g data-edge="'+i+','+j+','+c+'">'+ringArc(p,q,tip)+'</g>';
+      if((p.cycle===c&&q.cycle===c)||(p.rim&&q.rim)){
+        const angle=Math.abs(Math.atan2(p.x*q.y-p.y*q.x,p.x*q.x+p.y*q.y));
+        if(angle>0&&angle<=tau/3+.001&&Math.abs(Math.hypot(p.x,p.y)-Math.hypot(q.x,q.y))<.01){
+          edge.bend=(p.x*q.y-p.y*q.x<0?1:-1)*d*Math.tan(angle/4);
+          return '<g data-edge="'+i+','+j+','+c+'">'+ringArc(p,q,c,tip,mini,two,angle)+'</g>';
         }
-        if(!two&&Math.hypot(p.x,p.y)<150)bend=98;
+      }
+      if(p.layer!==undefined){
+        if(c===2&&p.layer===3)bend=112;
+      }else if(aligned){
+        if(!two&&Math.hypot(p.x,p.y)<150)bend=P.length>12?112:98;
       }else if(G.xy){
         if(G.shape==='cross'&&c===1&&d>200)bend=i===3?134:-134;
         if(['petersen','seven2','seven3'].includes(G.shape)&&i<P.length/2&&c===1)bend=d*(G.shape==='petersen'?.26:.10);
@@ -259,7 +334,7 @@ const Diagram=(()=>{
         extraX=Math.max(extraX,Math.max(Math.abs(p.x-box.x),Math.abs(q.x-box.x))+Math.abs(dy*bend/d)*.6+14-box.width/2);
         extraY=Math.max(extraY,Math.max(Math.abs(p.y-box.y),Math.abs(q.y-box.y))+Math.abs(dx*bend/d)*.6+14-box.height/2);
       }
-      return '<g data-edge="'+i+','+j+','+c+'">'+line(p,q,c,two,bend,false,aligned?tip:0)+'</g>';
+      return '<g data-edge="'+i+','+j+','+c+'">'+line(p,q,c,two,bend,false,mini||aligned?tip:0,mini)+'</g>';
     }).join('');
     box.width+=2*extraX;box.height+=2*extraY;
     const ends=missing.map(({i,c})=>{
@@ -273,17 +348,22 @@ const Diagram=(()=>{
       return line(c>0?p:q,c>0?q:p,g,two,0,true);
     }).join('');
     const dots=P.map((p,i)=>{
-      const label=p.number?String(p.number):vertexLabel(p,names,i===G.home);
+      const original=p.number?String(p.number):vertexLabel(p,names,i===G.home);
+      const image=G.paint?.(p.w);
+      const label=image&&!image.original?image.label:original;
+      const title=image?original+' → '+image.label:original;
+      const attr=image?' data-image="'+image.id+'"'+(image.dim?' opacity=".23"':''):'';
       const size=Math.min(p.r*1.04,3.35*p.r/Math.max(label.length,1));
-      const here=i===G.here,home=i===G.home;
+      const here=!mini&&i===G.here,home=i===G.home;
       const ink='#162e3a';
       const text=labels&&p.r>=4?'<text class="'+(p.r<8||size<5?'fine':'')+'" text-anchor="middle" y="'+rnd(size*.32)+'" font-size="'+rnd(size)+'" fill="'+ink+'">'+label+'</text>':'';
-      const dot='<circle r="'+p.r+'" stroke-width="'+Math.min(home||here?3.3:1.8,p.r*.36)+'" stroke="'+(home?'#edb20f':here?'#00776a':'#21404c')+'" fill="'+(home?'#fff1b2':here?'#b5f1dc':'#dfe1e3')+'"/>';
-      return '<g class="vertex" data-index="'+i+'" transform="translate('+rnd(p.x)+' '+rnd(p.y)+')"><title>'+label+'</title>'+
+      const fill=image?.fill||(home?'#fff1b2':here?'#b5f1dc':'#dfe1e3');
+      const dot='<circle r="'+p.r+'" stroke-width="'+Math.min(home||here?3.3:1.8,p.r*.36)+'" stroke="'+(home?'#edb20f':here?'#00776a':'#21404c')+'" fill="'+fill+'"/>';
+      return '<g class="vertex" data-index="'+i+'"'+attr+' transform="translate('+rnd(p.x)+' '+rnd(p.y)+')"><title>'+title+'</title>'+
         (here?'<circle r="'+(p.r+5)+'" fill="none" stroke="#007a68" stroke-width="2.4"/>':'')+dot+text+'</g>';
     }).join('');
     return {box,html:'<g class="edges">'+arcs+ends+'</g><g class="vertices">'+dots+'</g>'};
   }
-  return {setDirection(value){rtl=value},vertexLabel,preview,draw,layout,line,loop};
+  return {setDirection(value){rtl=value},vertexLabel,preview,draw,layout,layouts,line,loop};
 })();
 if(typeof module!=='undefined')module.exports=Diagram;

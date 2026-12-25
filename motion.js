@@ -28,6 +28,7 @@ const Motion=(()=>{
     if(!plot||!old)return;
     const {svg,G,b}=plot;
     const map=G.map;if(!map.some(i=>i>=0))return;
+    old.paint=G.paint;
     const prior=Diagram.draw(old,names,labels),a=prior.box;
     const fit=svg.clientWidth&&svg.clientHeight?Math.max(b.width/svg.clientWidth,b.height/svg.clientHeight)/
       Math.max(a.width/svg.clientWidth,a.height/svg.clientHeight):1;
@@ -45,7 +46,7 @@ const Motion=(()=>{
       const node=el.cloneNode(true);
       node.removeAttribute('class');node.removeAttribute('data-index');
       points.append(node);
-      tracks.push({p,q,base,enter,exit,node});
+      tracks.push({p,q,base,enter,exit,node,opacity:Number(el.getAttribute('opacity')||1)});
       return tracks.length-1;
     }
     const oldIds=original.map((p,i)=>track(prev[i],p,G.nodes[to[i]]||G.nodes[0],old.nodes[i].r,false,map[i]<0));
@@ -62,7 +63,7 @@ const Motion=(()=>{
         v.r=p.r*(v.enter?0:1-t)+q.r*(v.exit?0:t);
         v.alpha=v.enter?t:v.exit?1-t:1;
         v.node.setAttribute('transform','translate('+v.x+' '+v.y+') scale('+v.r/v.base+')');
-        v.node.setAttribute('opacity',v.alpha);
+        v.node.setAttribute('opacity',v.alpha*v.opacity);
       }
       edges.innerHTML=lines.map(({i,j,c,two,bend})=>{
         const p=tracks[i],q=tracks[j];

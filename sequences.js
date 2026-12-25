@@ -41,6 +41,7 @@ function sequences(catalog){
     }else if(t.id==='c6'||t.id==='torus'){
       add('One cycle and a jump','a'+t.order+',b=a'+(t.order/2));
       add('Coprime orders','a'+(t.order/3)+',b3,ab=ba');
+      if(t.id==='c6')add('A six-cycle and two triangles','a6,b=a2');
       if(t.id==='torus')add('Reverse the jump','b12,a=b5');
     }else if(t.id==='v4'){
       add('Two reflections','a2,b2,(ab)2');

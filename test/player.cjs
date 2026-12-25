@@ -14,3 +14,36 @@ console.log('Verified',count,'presentations for',groups.length,'group choices.')
 const triple=groups.find(g=>g.id==='dic6').options[4];
 const rows=A.parse(triple.rules.join(','),triple.names);
 assert.deepEqual(rows.map((_,i)=>A.solve(rows.filter((_,j)=>j!==i).map(r=>r.rel),triple.names).size),[Infinity,Infinity,24]);
+
+// Different deletions give different extensions, despite having equal order.
+function stage(id,count){
+ const t=groups.find(g=>g.id==='dic6').options[id];
+ const rows=A.parse(t.rules.slice(0,count).join(','),t.names);
+ return A.asTable(A.solve(rows.map(r=>r.rel),t.names));
+}
+const first=stage(4,2),second=stage(0,3);
+assert.equal(A.identify(first,C.targets),'C₃ ⋊ C₈');
+assert.equal(A.identify(second,C.targets),'C₆ ⋊ C₄');
+assert.ok(!A.isomorphic(first,second));
+assert.equal(first.key([2,2,2,2,2,2,2,2]),0);
+assert.notEqual(first.key([2,2,2,2]),0);
+for(const {w} of A.graph(second).nodes)assert.equal(second.key(Array(12).fill(w).flat()),0);
+
+// In each marked quotient, equal words must have the same color.
+global.Algebra=A;
+const projection=require('../projection'),diagram=require('../graph');
+for(const t of groups.flatMap(g=>g.options)){
+ const q=projection.create(t),relations=A.parse(t.rules.join(','),t.names);
+ assert.equal(q.images.length,t.order);
+ assert.equal(new Set(q.images.map(p=>p.fill)).size,t.order);
+ assert.ok(q.compatible(relations));
+ for(const {word} of q.images)for(const r of relations)
+  assert.equal(q.image(word.concat(r.l)),q.image(word.concat(r.r)));
+}
+for(const id of ['d10','d12','dic12','a4','f21']){
+ const t=groups.find(g=>g.id===id),G=A.graph(A.target(t)),{box}=diagram.preview(G,t.names);
+ assert.equal(new Set(G.nodes.map(p=>p.r)).size,1);
+ const radius=G.nodes[0].r*95/box.height;
+ assert.ok(radius>=2.7&&radius<=3.1);
+}
+console.log('Verified quotient images, preview sizes and both order-24 extensions.');

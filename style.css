@@ -112,7 +112,7 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--green);margin:0;f
 #plot svg{width:100%;height:100%;touch-action:none;cursor:grab;user-select:none}
 #plot svg:active{cursor:grabbing}
 .vertex{cursor:pointer}
-.vertex:hover circle:last-of-type{stroke:#049381;stroke-width:3;fill:#b5f0e2}
+.vertex:not([data-image]):hover circle:last-of-type{stroke:#049381;stroke-width:3;fill:#b5f0e2}
 .vertex:hover text{fill:#163238}
 .vertex text{pointer-events:none}
 .vertex.error circle:last-of-type{stroke:#ca6911;stroke-width:5;fill:#ffdd96}
@@ -375,3 +375,27 @@ dialog.wide{width:min(94vw,840px)}
 @media(max-width:760px){
  .player #actions{position:sticky;bottom:0;background:white;padding:7px 0}
 }
+
+/* Navigation and quotient colors */
+#home-link[aria-current=page]{background:var(--mint)}
+dialog .heading .tools{margin-left:auto}
+@media(min-width:1191px) and (max-width:1420px){
+ .mast{gap:12px}nav button,nav a{padding-inline:9px;font-size:14px}
+ .brand{font-size:20px;gap:8px}h1{font-size:24px;padding-left:13px}
+}
+@media(max-width:520px){
+ nav{row-gap:4px}nav button svg{display:none}
+ #direction{font-size:11.5px}#go-back{padding-inline:3px}
+}
+#motion-tools{align-items:center}
+#motion-tools select,#color-panel select{background:white;border:1px solid var(--border);color:var(--dark);font:inherit;border-radius:6px;padding:3px 5px;max-width:100%}
+#color-panel{padding:0 var(--pad) 10px;font-size:13px;color:var(--muted)}
+.color-settings,.color-settings label,#color-key{display:flex;align-items:center;gap:7px}
+.color-settings{flex-wrap:wrap}
+.color-settings label{margin-left:auto;cursor:pointer}
+#color-key{overflow-x:auto;padding:6px 3px;gap:5px}
+#color-key button{background:var(--swatch);border:1px solid #183b492e;padding:3px 9px;min-width:32px;color:#162e3a;font-size:17px}
+#color-key button:is(:hover,[aria-pressed=true]){outline:2px solid #183b49;outline-offset:0}
+#color-caption{font-size:12.5px}
+.vertex[data-image]:hover{opacity:1}
+@media(max-width:420px){.walk-keys{flex-wrap:wrap}.color-settings label{margin-left:0}}

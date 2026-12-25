@@ -143,7 +143,7 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--green);margin:0;f
 #plot svg{width:100%;height:100%;touch-action:none;cursor:grab;user-select:none}
 #plot svg:active{cursor:grabbing}
 .vertex{cursor:pointer}
-.vertex:hover circle:last-of-type{stroke:#049381;stroke-width:3;fill:#b5f0e2}
+.vertex:not([data-image]):hover circle:last-of-type{stroke:#049381;stroke-width:3;fill:#b5f0e2}
 .vertex:hover text{fill:#163238}
 .vertex text{pointer-events:none}
 .vertex.error circle:last-of-type{stroke:#ca6911;stroke-width:5;fill:#ffdd96}
@@ -407,6 +407,30 @@ dialog.wide{width:min(94vw,840px)}
  .player #actions{position:sticky;bottom:0;background:white;padding:7px 0}
 }
 
+/* Navigation and quotient colors */
+#home-link[aria-current=page]{background:var(--mint)}
+dialog .heading .tools{margin-left:auto}
+@media(min-width:1191px) and (max-width:1420px){
+ .mast{gap:12px}nav button,nav a{padding-inline:9px;font-size:14px}
+ .brand{font-size:20px;gap:8px}h1{font-size:24px;padding-left:13px}
+}
+@media(max-width:520px){
+ nav{row-gap:4px}nav button svg{display:none}
+ #direction{font-size:11.5px}#go-back{padding-inline:3px}
+}
+#motion-tools{align-items:center}
+#motion-tools select,#color-panel select{background:white;border:1px solid var(--border);color:var(--dark);font:inherit;border-radius:6px;padding:3px 5px;max-width:100%}
+#color-panel{padding:0 var(--pad) 10px;font-size:13px;color:var(--muted)}
+.color-settings,.color-settings label,#color-key{display:flex;align-items:center;gap:7px}
+.color-settings{flex-wrap:wrap}
+.color-settings label{margin-left:auto;cursor:pointer}
+#color-key{overflow-x:auto;padding:6px 3px;gap:5px}
+#color-key button{background:var(--swatch);border:1px solid #183b492e;padding:3px 9px;min-width:32px;color:#162e3a;font-size:17px}
+#color-key button:is(:hover,[aria-pressed=true]){outline:2px solid #183b49;outline-offset:0}
+#color-caption{font-size:12.5px}
+.vertex[data-image]:hover{opacity:1}
+@media(max-width:420px){.walk-keys{flex-wrap:wrap}.color-settings label{margin-left:0}}
+
 </style>
 </head>
 <body>
@@ -424,6 +448,7 @@ dialog.wide{width:min(94vw,840px)}
       <nav aria-label="Activities">
         <button id="go-back" data-action="go-back" aria-label="Back" title="Back">← <span>Back</span></button>
         <a id="home-link" href="#home">Home</a>
+        <button data-action="groups">Groups <span data-icon="down"></span></button>
         <button data-action="free">Free play</button>
         <button data-action="explore">Explore <span data-icon="down"></span></button>
         <button data-action="challenges">Challenges <span data-icon="down"></span></button>
@@ -479,7 +504,19 @@ dialog.wide{width:min(94vw,840px)}
             <button data-action="expand"><span data-icon="expand"></span> Expand</button>
           </div>
         </div>
-        <div id="motion-tools"><label><input type="checkbox" id="animate-move"> Animate moves</label><label><input type="checkbox" id="animate-merge"> Animate collapse</label></div>
+        <div id="motion-tools"><label><input type="checkbox" id="animate-move"> Animate moves</label><label><input type="checkbox" id="animate-merge"> Animate collapse</label>
+          <label id="color-option"><input type="checkbox" id="color-nodes"> Color nodes</label>
+          <label id="layout-option" hidden>Layout <select id="layout"></select></label>
+        </div>
+        <div id="color-panel" hidden>
+          <div class="color-settings">
+            <span id="color-target"></span>
+            <select id="color-group" aria-label="Color by group"></select>
+            <label><input type="checkbox" id="original-words"> Original words</label>
+          </div>
+          <div id="color-key" aria-label="Follow a color"></div>
+          <p id="color-caption"></p>
+        </div>
         <div id="switch" hidden></div>
         <div class="view">
           <div id="plot"></div>
@@ -498,7 +535,7 @@ dialog.wide{width:min(94vw,840px)}
   </main>
   <footer class="wrap"><a href="https://visual-algebra.github.io/">Visual Algebra</a><span>Group presentations</span><button data-action="limits">How are orders determined?</button></footer>
   <dialog id="dialog" aria-labelledby="dialog-title">
-    <div class="row heading"><h2 id="dialog-title"></h2><button data-action="close" aria-label="Close"><span data-icon="close"></span></button></div>
+    <div class="row heading"><h2 id="dialog-title"></h2><div class="tools"><a class="link" href="#home">Home</a><button data-action="close" aria-label="Close"><span data-icon="close"></span></button></div></div>
     <div id="content"></div>
   </dialog>
 <script>
@@ -510,6 +547,7 @@ function makeAlgebra(rank=2) {
   const sub=n=>[...String(n)].map(c=>subs[c]).join('');
   const sup=n=>[...String(n)].map(c=>c==='-'?'⁻':digits[c]).join('');
   const cyclic=n=>n===1?'{e}':n?'C'+sub(n):'ℤ';
+  const abelianName=(a,b)=>a===1?cyclic(b):a===2&&b===2?'V₄':cyclic(a)+' × '+cyclic(b);
   const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
   const mod=(a,n)=>n?((a%n)+n)%n:a;
   const inv=w=>w.slice().reverse().map(x=>-x);
@@ -608,7 +646,7 @@ function makeAlgebra(rank=2) {
       return {name:d===1?'ℤ':'ℤ × '+cyclic(d),size:Infinity,index,
         key:w=>{const v=vector(w);return [det(v,unit),...v.map(x=>mod(x,d))].join()}};
     }
-    return {name:d===1?cyclic(index):cyclic(d)+' × '+cyclic(index/d),size:index,index,
+    return {name:abelianName(d,index/d),size:index,index,
       key:w=>{const v=vector(w);return vs.map(u=>mod(det(v,u),index)).join()}};
   }
   function elementary(rs,names){
@@ -1007,9 +1045,14 @@ function makeAlgebra(rank=2) {
     if(rank===3||!M.table||M.size===1)return M.name;
     if(M.table[0][1]!==undefined&&M.key([1,2])===M.key([2,1])){
       const exponent=Math.max(...ordersOf(M.table).orders);
-      return M.size===exponent?cyclic(exponent):cyclic(M.size/exponent)+' × '+cyclic(exponent);
+      return abelianName(M.size/exponent,exponent);
     }
     for(const t of library)if(t.order===M.size&&isomorphic(M,target(t)))return t.name;
+    // The two 24-element groups above Dic₆ have different Sylow 2-subgroups.
+    if(M.size===24)for(const [a,b] of [[3,8],[6,4]]){
+      const T=target({order:24,names:['a','b'],rules:['a'+a,'b'+b,'ba=a^-1b']});
+      if(isomorphic(M,T))return cyclic(a)+' ⋊ '+cyclic(b);
+    }
     if(M.size===20&&isomorphic(M,target({order:20,names:['a','b'],rules:['a5','b4','ba=a2b']})))return 'C₅ ⋊ C₄';
     const {product,orders}=ordersOf(M.table);
     if(M.size%2===0)for(let r=1;r<M.size;r++)if(orders[r]===M.size/2){
@@ -1022,7 +1065,7 @@ function makeAlgebra(rank=2) {
     }
     return '';
   }
-  function testRemoval(rs,i,M,names){
+  function testRemoval(rs,i,M,names,library=[]){
     const w=rs[i],rest=rs.filter((_,j)=>i!==j),other=solve(rest,names);
     let status='Unknown';
     if(!w.big&&!w.length)status='Redundant';
@@ -1033,7 +1076,7 @@ function makeAlgebra(rank=2) {
       if(L.key(w)!==L.key([]))status='Needed';
       else if(!w.big&&rest.some(v=>!v.big&&v.length===w.length&&[v,inv(v)].some(a=>a.some((_,k)=>w.every((x,j)=>x===a[(k+j)%a.length])))))status='Redundant';
     }
-    return {status,size:other.size,name:other.name,reason:other.reason};
+    return {status,size:other.size,name:identify(other,library),reason:other.reason};
   }
   function inspect({rows,names,radius,walk,old,library=[],goal,checks=true,pending=[]}){
     if(rank===2&&names.length===3)return makeAlgebra(3).inspect({rows,names,radius,walk,old,checks:false,pending});
@@ -1041,7 +1084,7 @@ function makeAlgebra(rank=2) {
     const M=solve(rs,names);
     const match=goal&&M.size===goal.order&&rs.every(w=>target(goal).key(w)===0);
     const name=match?goal.name:identify(M,library);
-    const tests=checks?rs.map((_,i)=>testRemoval(rs,i,M,names)):[];
+    const tests=checks?rs.map((_,i)=>testRemoval(rs,i,M,names,library)):[];
     const previous=pending.map(({i,rows})=>{
       const rels=rows.filter(r=>!r.off).map(r=>r.rel),other=solve(rels,names);
       const same=goal&&other.size===goal.order&&rels.every(w=>target(goal).key(w)===0);
@@ -1066,10 +1109,10 @@ const Catalog=(()=>{
     group('d3','D₃',6,'rf','r3,f2,rf=fr^-1','A flip reverses a rotation. Write the inverse rotation using only forward moves.'),
     group('dic6','Dic₆',12,'rs','r6,s4,rsr=s,r3=s2',dicHint),
     group('q8','Q₈',8,'ij','i4,j4,iji=j,i2=j2','Which powers of i and j reach the same opposite vertex? Also compare iji with j.'),
-    group('v4','C₂ × C₂',4,'ab','a2,b2,ab=ba','Look for two short loops and a square with the same endpoints for ab and ba.'),
-    group('c6','C₆',6,'ab','a6,b=a2','One color jumps two places along the other cycle.'),
+    group('v4','V₄',4,'ab','a2,b2,ab=ba','Look for two short loops and a square with the same endpoints for ab and ba.'),
+    group('c6','C₆',6,'ab','a3,b2,ab=ba','Compare the two triangles with D₃. Does the blue move reverse the direction of a red step?'),
     group('c9','C₃ × C₃',9,'ab','a3,b3,ab=ba','Each color forms triangles. Check whether the order of two different moves matters.'),
-    group('torus','C₃ × C₄',12,'ab','a3,b4,ab=ba','Try moving one step in each color, in either order. Can a single word generate the group?'),
+    group('torus','C₁₂',12,'ab','a3,b4,ab=ba','Try moving one step in each color, in either order. Can a single word generate the group?'),
     ...[4,5,6,7,8,9,10,12].map(n=>group('d'+n,'D'+sub(n),2*n,'rf','r'+n+',f2,rf=fr^-1','Compare a flip followed by a rotation with a rotation backwards followed by a flip.')),
     group('mirrors','D₄',8,'st','s2,t2,(st)4','Each color undoes itself. Count how many repeats of st bring you home.',{variant:'Two flips'}),
     ...[8,10,12].map(n=>group('dic'+n,'Dic'+sub(n),2*n,'rs','r'+n+',s4,rsr=s,r'+n/2+'=s2',dicHint)),
@@ -1114,7 +1157,7 @@ const Catalog=(()=>{
     ['d3','Two ways to present D₃','r3,f2,rf=fr^-1,rf=fr2',2,
       'Keep f² = e. With rf = fr⁻¹ you need r³ = e. With rf = fr² conjugating twice gives r = r⁴, so the order relation follows. Both sets are minimal. Only the pair is minimum.'],
     ['dic6','Four relations for Dic₆','r6,s4,rsr=s,r3=s2',2,
-      'The relation rsr = s makes conjugation by s invert r. Since r³ = s² commutes with s, r³ = r⁻³. Thus r⁶ = e and s⁴ = r⁶ = e. Without the shared power, the other three give 24 elements. Without inversion, they map onto C₃ ∗ C₂.'],
+      'The relation rsr = s makes conjugation by s invert r. Since r³ = s² commutes with s, r³ = r⁻³. Thus r⁶ = e and s⁴ = r⁶ = e. Without the shared power, the other three give C₆ ⋊ C₄, with the second generator acting by inversion. Without inversion, they map onto C₃ ∗ C₂.'],
     ['trivial','A disguised identity','a2,b3,aba=bab,a2=b3',2,
       'The braid makes a and b conjugate. With a² = b³ the common power is central, so b² = b³ and both generators vanish. Alternatively, use the first three relations. Each is then indispensable.'],
     ['q8','Too many loops in Q₈','i4,j4,i2=j2,iji=j,jij=i',2,
@@ -1183,7 +1226,7 @@ const Studies=(()=>{
       'Conjugating twice gives r = r⁹, so the order of r divides both 8 and 7. Only the two layers survive.'],
     tetra:['a2,b2,c2,abc',
       'Reading a, b, c around a triangle returns to the start at exactly four vertices. Try the same colors from a neighboring vertex. This coloring fails even though another decoration of the skeleton gives A₄.',
-      'If abc = e everywhere, then c = ba. Since c² = e, ab = ba. The two independent involutions give C₂ × C₂. Each resulting vertex collects three of the original twelve.'],
+      'If abc = e everywhere, then c = ba. Since c² = e, ab = ba. The two independent involutions give V₄. Each resulting vertex collects three of the original twelve.'],
     squares:['r4,s2,(r2s)5,r3s=(r2s)2r',
       'This is a genuine Cayley graph. Put x = r²s. Check x⁵ = e and rx = x²r at all twenty starts. The red cycles have length four.',
       'Because s = r²x, every word reduces to xⁱrʲ with at most 5 × 4 possibilities. The equations hold everywhere and the graph is connected, so at least 20 are needed. The group is C₅ ⋊ C₄ with doubling action.'],
@@ -1258,8 +1301,17 @@ const Diagram=(()=>{
     while(i!==undefined&&!out.includes(i)){out.push(i);i=nodes[i].next[g]}
     return i===out[0]?out:[];
   }
+  // Independent generators of coprime orders. Only the placement changes.
+  function layouts(G){
+    const P=G.nodes,N=P.length;
+    if(!G.full||G.xy||G.rank===3||![6,12].includes(N))return [];
+    const n=orbit(P,1).length,m=orbit(P,2).length;
+    if(n*m!==N||Math.min(n,m)<2||P[P[0].next[1]].next[2]!==P[P[0].next[2]].next[1])return [];
+    return N===6?['Rings','Circle','Grid']:['Grid','Circle'];
+  }
   function layout(G){
     const {nodes:P,edges:E,full}=G,N=P.length;
+    for(const p of P){delete p.grid;delete p.cycle;delete p.rim;delete p.layer}
     const put=(i,x,y,r=21)=>Object.assign(P[i],{x,y,r});
     const ring=(ids,R,r,offset=0)=>ids.forEach((i,j)=>put(i,...xy(R,offset-tau*j/ids.length),r));
     const n=orbit(P,1).length,m=orbit(P,2).length;
@@ -1275,6 +1327,7 @@ const Diagram=(()=>{
       const k=boundary.length/2;
       if(![[3,12],[4,24],[5,60]].some(([j,h])=>j===k&&h===N))return false;
       const border=new Set(boundary);
+      for(const v of border)P[v].rim=true;
       P.forEach((_,i)=>put(i,0,0));
       ring(boundary,260,19,Math.PI/k/2);
       for(let iter=0;iter<300;iter++)for(const [j,p] of P.entries())if(!border.has(j)){
@@ -1292,15 +1345,54 @@ const Diagram=(()=>{
     function finite(){
       if(N===1){put(0,0,0,32);return}
       if(N===2){put(0,-90,0,26);put(1,90,0,26);return}
+      const choices=layouts(G);
+      if(choices.length){
+        const style=choices.includes(G.style)?G.style:choices[0];
+        if(style!=='Rings'){
+          orbit(P,2).forEach((v,j)=>orbit(P,1,v).forEach((u,i)=>{
+            if(style==='Grid'){put(u,120*i,-120*j,23);P[u].grid=true}
+            else put(u,...xy(210,-tau*(i/n+j/m)),24);
+          }));
+          return;
+        }
+      }
       if((n===2&&m===3||n===3&&m===2)&&polyhedron(n===2?1:2))return;
       if(n===2&&m===2){
         const ids=[0];while(ids.length<N)ids.push(P[ids.at(-1)].next[ids.length%2?1:2]);
         ring(ids,185,Math.min(25,460/N),Math.PI/N);return;
       }
       const g=n>=m?1:2,h=3-g,a=orbit(P,g),k=a.length;
-      if(k===N){ring(a,185,Math.min(26,460/N),-Math.PI/2);return}
+      // The two order-24 stages of Dic₆. Use the actual permutation of
+      // each coset so that, for example, multiplication by s² advances
+      // three places on the 12-cycle in the second diagram.
+      if(N===24&&n===6&&m===4&&P[P[P[0].next[1]].next[2]].next[1]===P[0].next[2]){
+        let row=a;
+        for(const [j,R] of [332,250,168,86].entries()){
+          ring(row,R,25);
+          row.forEach((v,i)=>{
+            P[v].cycle=1;P[v].layer=j;
+            P[v].normal=Array(i).fill(1).concat(Array(j).fill(2));
+          });
+          row=row.map(i=>P[i].next[2]);
+        }
+        return;
+      }
+      if(N===24&&n===12&&m===8&&P[P[0].next[2]].next[2]===a[3]){
+        const inner=a.map(i=>P[i].next[2]);
+        ring(a,235,23);ring(inner,132,21,-Math.PI/4);
+        a.forEach((v,i)=>{
+          P[v].cycle=1;P[v].normal=Array(i).fill(1);
+          P[inner[i]].normal=P[v].normal.concat(2);
+        });
+        return;
+      }
+      if(k===N){
+        ring(a,185,Math.min(26,460/N),-Math.PI/2);
+        P.forEach(p=>p.cycle=g);return;
+      }
       if(k*2===N){
-        ring(a,215,Math.min(25,520/k));ring(a.map(i=>P[i].next[h]),110,Math.min(24,245/k));return;
+        ring(a,215,Math.min(25,520/k));ring(a.map(i=>P[i].next[h]),110,Math.min(24,245/k));
+        P.forEach(p=>p.cycle=g);return;
       }
       if(P[P[0].next[1]].next[2]===P[P[0].next[2]].next[1]&&n*m===N){
         orbit(P,2).forEach((v,j)=>orbit(P,1,v).forEach((u,i)=>{
@@ -1311,7 +1403,7 @@ const Diagram=(()=>{
         let row=a;
         for(const R of [305,210,115]){
           ring(row,R,Math.min(20,260/k));
-          row.forEach(i=>P[i].band=R);
+          row.forEach(i=>{P[i].band=R;P[i].cycle=g});
           row=row.map(i=>P[i].next[h]);
         }
         return;
@@ -1416,7 +1508,7 @@ const Diagram=(()=>{
   function arrow(x,y,t,s,c){
     return '<path d="M0 0 L-'+s+' -'+s*.48+' L-'+s*.78+' 0 L-'+s+' '+s*.48+' Z" transform="translate('+rnd(x)+' '+rnd(y)+') rotate('+rnd(t*360/tau)+')" fill="'+colors[c]+'"/>';
   }
-  function line(p,q,c,two,bend=0,dash=false,tip=0){
+  function line(p,q,c,two,bend=0,dash=false,tip=0,mini=false){
     const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);
     if(d<.01)return '';
     const mx=(q.x+p.x)/2-dy*bend/d,my=(q.y+p.y)/2+dx*bend/d;
@@ -1424,25 +1516,34 @@ const Diagram=(()=>{
     const x=rnd(q.x-(q.r+.8)*Math.cos(b)),y=rnd(q.y-(q.r+.8)*Math.sin(b));
     const w=Math.min(2.7,Math.max(.7,d*.063),dash?1.7:3);
     const D='M'+rnd(p.x+(p.r+.8)*Math.cos(a))+' '+rnd(p.y+(p.r+.8)*Math.sin(a))+' Q'+rnd(mx)+' '+rnd(my)+' '+x+' '+y;
+    if(mini&&!two){
+      // Center thumbnail arrows on the visible segment, away from the dots.
+      const sx=p.x+(p.r+.8)*Math.cos(a),sy=p.y+(p.r+.8)*Math.sin(a);
+      const len=Math.hypot(x-sx,y-sy),size=Math.min(tip,len*.85);
+      const t=Math.atan2(y-sy,x-sx);
+      return path(D,c,w,dash)+arrow((sx+2*mx+x)/4+.48*size*Math.cos(t),
+        (sy+2*my+y)/4+.48*size*Math.sin(t),t,size,c);
+    }
     return path(D,c,w,dash)+(two?'':arrow(x,y,b,tip||Math.min(w*3.65,Math.max(2,(d-p.r-q.r)*.48)),c));
   }
-  function loop(p,c,rank){
+  function loop(p,c,rank,mini=false){
     const sign=c===1?1:-1,r=p.r,x=p.x,y=p.y;
     const d='M'+(x+r*.68)+' '+(y-sign*r*.74)+' C'+(x+r*2.9)+' '+(y-sign*r*3.6)+' '+(x-r*2.9)+' '+(y-sign*r*3.6)+' '+(x-r*.68)+' '+(y-sign*r*.74);
-    const content=path(d,c,2.7)+arrow(x-r*.68,y-sign*r*.74,sign*.91,10,c);
+    const content=path(d,c,2.7)+arrow(x-r*.68,y-sign*r*.74,sign*.91,mini?24:10,c);
     return rank===3?'<g transform="rotate('+[0,0,-60,60][c]+' '+x+' '+y+')">'+content+'</g>':content;
   }
   // Verify the marked action before using the two aligned cosets.
   // This also works in free play and avoids guessing from the order alone.
   function alignedRings(G){
     const P=G.nodes,n=P.length/2;
-    if(!G.full||G.xy||G.rank===3||![3,4,6].includes(n))return false;
+    if(!G.full||G.xy||G.rank===3||P[0].cycle!==1||n<3||n>12||!Number.isInteger(n))return false;
     const outer=orbit(P,1),inner=outer.map(i=>P[i].next[2]);
     if(outer.length!==n||new Set([...outer,...inner]).size!==2*n)return false;
     const shift=P[inner[0]].next[2]===0?0:n/2;
-    if((shift===0&&n===6)||!Number.isInteger(shift))return false;
-    if(!inner.every((v,k)=>P[v].next[1]===inner[(k+n-1)%n]&&P[v].next[2]===outer[(k+shift)%n]))return false;
-    if(n===6)outer.forEach((v,k)=>{
+    if(!Number.isInteger(shift))return false;
+    const step=P[inner[0]].next[1]===inner[1]?1:-1;
+    if(!inner.every((v,k)=>P[v].next[1]===inner[(k+n+step)%n]&&P[v].next[2]===outer[(k+shift)%n]))return false;
+    if(n===6&&shift===3&&step===-1)outer.forEach((v,k)=>{
       // Keep shortest paths intact for the walk and collapse animations.
       P[v].normal=Array(k).fill(1);
       P[inner[k]].normal=P[v].normal.concat(2);
@@ -1456,37 +1557,54 @@ const Diagram=(()=>{
     return Algebra.format(rtl?w.slice().reverse():w,names);
   }
   function preview(G,names){return draw(G,names,false,true)}
-  function ringArc(p,q,tip){
+  function ringArc(p,q,c,tip,mini,two,angle){
     const R=Math.hypot(p.x,p.y),sign=Math.sign(p.x*q.y-p.y*q.x);
     const t=Math.atan2(q.y,q.x)-sign*2*Math.asin((q.r+2)/(2*R));
     const [x,y]=xy(R,t);
-    return path('M'+p.x+' '+p.y+' A'+R+' '+R+' 0 0 '+Number(sign>0)+' '+x+' '+y,1,3)
-      +arrow(x,y,t+sign*(Math.PI/2-tip*.35/R),tip,1);
+    const d=path('M'+p.x+' '+p.y+' A'+R+' '+R+' 0 0 '+Number(sign>0)+' '+x+' '+y,c,3);
+    if(two)return d;
+    tip=Math.min(tip,.88*(R*angle-p.r-q.r));
+    const theta=mini?Math.atan2(q.y,q.x)-sign*(angle/2-tip*.48/R):t;
+    return d+arrow(R*Math.cos(theta),R*Math.sin(theta),theta+sign*(Math.PI/2-tip*.35/R),tip,c);
   }
   function draw(G,names,labels=true,mini=false){
     const {nodes:P,edges:E,missing}=G;
     const box=layout(G),parallel=new Set(E.map(e=>[Math.min(e.i,e.j),Math.max(e.i,e.j),e.c].join()));
-    const aligned=alignedRings(G),tip=mini?19:13;
+    const aligned=alignedRings(G),tip=mini?Math.max(26,box.height*.071):13;
     if(aligned){
       Object.assign(box,{x:0,y:0,width:510,height:510});
       for(const p of P){
-        if(names[1]==='f'&&Math.hypot(p.x,p.y)<150){p.x*=107.5/110;p.y*=107.5/110}
-        p.r=29;
+        if(Math.hypot(p.x,p.y)<150){
+          const scale=P.length>12?1.15:107.5/110;
+          p.x*=scale;p.y*=scale;
+        }
+        p.r=Math.min(29,445/P.length);
       }
+    }
+    // One apparent dot size per thumbnail. Keep even the crowded inner
+    // cycle clear, with a little over six pixels per dot at card size.
+    if(mini&&G.full&&!G.xy&&P.length>=12){
+      const r=Math.min(box.height*.032,...P.map(p=>p.r));
+      P.forEach(p=>p.r=r);
     }
     let extraX=0,extraY=0;
     const arcs=E.map(edge=>{
       const {i,j,c,two}=edge;
       const p=P[i],q=P[j];
-      if(i===j)return '<g data-edge="'+i+','+j+','+c+'">'+loop(p,c,G.rank)+'</g>';
+      if(i===j)return '<g data-edge="'+i+','+j+','+c+'">'+loop(p,c,G.rank,mini)+'</g>';
       const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);
       let bend=0;
-      if(aligned){
-        if(c===1){
-          edge.bend=(p.x*q.y-p.y*q.x<0?1:-1)*d*Math.tan(Math.PI/P.length);
-          return '<g data-edge="'+i+','+j+','+c+'">'+ringArc(p,q,tip)+'</g>';
+      if((p.cycle===c&&q.cycle===c)||(p.rim&&q.rim)){
+        const angle=Math.abs(Math.atan2(p.x*q.y-p.y*q.x,p.x*q.x+p.y*q.y));
+        if(angle>0&&angle<=tau/3+.001&&Math.abs(Math.hypot(p.x,p.y)-Math.hypot(q.x,q.y))<.01){
+          edge.bend=(p.x*q.y-p.y*q.x<0?1:-1)*d*Math.tan(angle/4);
+          return '<g data-edge="'+i+','+j+','+c+'">'+ringArc(p,q,c,tip,mini,two,angle)+'</g>';
         }
-        if(!two&&Math.hypot(p.x,p.y)<150)bend=98;
+      }
+      if(p.layer!==undefined){
+        if(c===2&&p.layer===3)bend=112;
+      }else if(aligned){
+        if(!two&&Math.hypot(p.x,p.y)<150)bend=P.length>12?112:98;
       }else if(G.xy){
         if(G.shape==='cross'&&c===1&&d>200)bend=i===3?134:-134;
         if(['petersen','seven2','seven3'].includes(G.shape)&&i<P.length/2&&c===1)bend=d*(G.shape==='petersen'?.26:.10);
@@ -1509,7 +1627,7 @@ const Diagram=(()=>{
         extraX=Math.max(extraX,Math.max(Math.abs(p.x-box.x),Math.abs(q.x-box.x))+Math.abs(dy*bend/d)*.6+14-box.width/2);
         extraY=Math.max(extraY,Math.max(Math.abs(p.y-box.y),Math.abs(q.y-box.y))+Math.abs(dx*bend/d)*.6+14-box.height/2);
       }
-      return '<g data-edge="'+i+','+j+','+c+'">'+line(p,q,c,two,bend,false,aligned?tip:0)+'</g>';
+      return '<g data-edge="'+i+','+j+','+c+'">'+line(p,q,c,two,bend,false,mini||aligned?tip:0,mini)+'</g>';
     }).join('');
     box.width+=2*extraX;box.height+=2*extraY;
     const ends=missing.map(({i,c})=>{
@@ -1523,18 +1641,23 @@ const Diagram=(()=>{
       return line(c>0?p:q,c>0?q:p,g,two,0,true);
     }).join('');
     const dots=P.map((p,i)=>{
-      const label=p.number?String(p.number):vertexLabel(p,names,i===G.home);
+      const original=p.number?String(p.number):vertexLabel(p,names,i===G.home);
+      const image=G.paint?.(p.w);
+      const label=image&&!image.original?image.label:original;
+      const title=image?original+' → '+image.label:original;
+      const attr=image?' data-image="'+image.id+'"'+(image.dim?' opacity=".23"':''):'';
       const size=Math.min(p.r*1.04,3.35*p.r/Math.max(label.length,1));
-      const here=i===G.here,home=i===G.home;
+      const here=!mini&&i===G.here,home=i===G.home;
       const ink='#162e3a';
       const text=labels&&p.r>=4?'<text class="'+(p.r<8||size<5?'fine':'')+'" text-anchor="middle" y="'+rnd(size*.32)+'" font-size="'+rnd(size)+'" fill="'+ink+'">'+label+'</text>':'';
-      const dot='<circle r="'+p.r+'" stroke-width="'+Math.min(home||here?3.3:1.8,p.r*.36)+'" stroke="'+(home?'#edb20f':here?'#00776a':'#21404c')+'" fill="'+(home?'#fff1b2':here?'#b5f1dc':'#dfe1e3')+'"/>';
-      return '<g class="vertex" data-index="'+i+'" transform="translate('+rnd(p.x)+' '+rnd(p.y)+')"><title>'+label+'</title>'+
+      const fill=image?.fill||(home?'#fff1b2':here?'#b5f1dc':'#dfe1e3');
+      const dot='<circle r="'+p.r+'" stroke-width="'+Math.min(home||here?3.3:1.8,p.r*.36)+'" stroke="'+(home?'#edb20f':here?'#00776a':'#21404c')+'" fill="'+fill+'"/>';
+      return '<g class="vertex" data-index="'+i+'"'+attr+' transform="translate('+rnd(p.x)+' '+rnd(p.y)+')"><title>'+title+'</title>'+
         (here?'<circle r="'+(p.r+5)+'" fill="none" stroke="#007a68" stroke-width="2.4"/>':'')+dot+text+'</g>';
     }).join('');
     return {box,html:'<g class="edges">'+arcs+ends+'</g><g class="vertices">'+dots+'</g>'};
   }
-  return {setDirection(value){rtl=value},vertexLabel,preview,draw,layout,line,loop};
+  return {setDirection(value){rtl=value},vertexLabel,preview,draw,layout,layouts,line,loop};
 })();
 if(typeof module!=='undefined')module.exports=Diagram;
 
@@ -1583,6 +1706,7 @@ function sequences(catalog){
     }else if(t.id==='c6'||t.id==='torus'){
       add('One cycle and a jump','a'+t.order+',b=a'+(t.order/2));
       add('Coprime orders','a'+(t.order/3)+',b3,ab=ba');
+      if(t.id==='c6')add('A six-cycle and two triangles','a6,b=a2');
       if(t.id==='torus')add('Reverse the jump','b12,a=b5');
     }else if(t.id==='v4'){
       add('Two reflections','a2,b2,(ab)2');
@@ -1629,6 +1753,7 @@ const Motion=(()=>{
     if(!plot||!old)return;
     const {svg,G,b}=plot;
     const map=G.map;if(!map.some(i=>i>=0))return;
+    old.paint=G.paint;
     const prior=Diagram.draw(old,names,labels),a=prior.box;
     const fit=svg.clientWidth&&svg.clientHeight?Math.max(b.width/svg.clientWidth,b.height/svg.clientHeight)/
       Math.max(a.width/svg.clientWidth,a.height/svg.clientHeight):1;
@@ -1646,7 +1771,7 @@ const Motion=(()=>{
       const node=el.cloneNode(true);
       node.removeAttribute('class');node.removeAttribute('data-index');
       points.append(node);
-      tracks.push({p,q,base,enter,exit,node});
+      tracks.push({p,q,base,enter,exit,node,opacity:Number(el.getAttribute('opacity')||1)});
       return tracks.length-1;
     }
     const oldIds=original.map((p,i)=>track(prev[i],p,G.nodes[to[i]]||G.nodes[0],old.nodes[i].r,false,map[i]<0));
@@ -1663,7 +1788,7 @@ const Motion=(()=>{
         v.r=p.r*(v.enter?0:1-t)+q.r*(v.exit?0:t);
         v.alpha=v.enter?t:v.exit?1-t:1;
         v.node.setAttribute('transform','translate('+v.x+' '+v.y+') scale('+v.r/v.base+')');
-        v.node.setAttribute('opacity',v.alpha);
+        v.node.setAttribute('opacity',v.alpha*v.opacity);
       }
       edges.innerHTML=lines.map(({i,j,c,two,bend})=>{
         const p=tracks[i],q=tracks[j];
@@ -1701,6 +1826,40 @@ const Motion=(()=>{
   }
   return {morph,travel};
 })();
+
+</script>
+<script>
+// Evaluate words in the selected marked quotient, independently of the
+// word representatives chosen by the intermediate solver.
+const Projection=(()=>{
+  const turns=['#ffe574','#ff9290','#ffba72','#71dedc','#f5a6d1','#c8dc70','#a5a7fd','#d6ada1'];
+  const flips=['#94c2ff','#d9a3fa','#8fe491','#f49967','#59c1a3','#ed86ad','#b4ccf0','#eed4a8'];
+  function create(target){
+    const A=Algebra,T=A.target(target),images=new Map();
+    function add(word,fill){
+      const id=T.key(word),i=images.size;
+      if(!images.has(id))images.set(id,{id,word,fill:fill||'hsl('+Math.round(i*137.508%360)+' '+[76,58,86][i%3]+'% '+[73,82,68,78][i%4]+'%)'});
+    }
+    // List the subgroup <a>, then the coset <a>b. For a triangle these
+    // are 1, r, r² in yellow/red/orange and f, rf, r²f in blue/purple/green.
+    let n=1;
+    while(T.key(Array(n).fill(1))!==0)n++;
+    if(2*n===T.size&&!Array.from({length:n},(_,i)=>T.key(Array(i).fill(1))).includes(T.key([2]))){
+      for(let i=0;i<n;i++)add(Array(i).fill(1),turns[i]);
+      for(let i=0;i<n;i++)add(Array(i).fill(1).concat(2),flips[i]);
+    }else{
+      const palette=turns.flatMap((x,i)=>[x,flips[i]]);
+      for(const p of A.graph(T).nodes)add(p.w,palette[images.size]);
+    }
+    return {
+      images:[...images.values()],
+      image:w=>images.get(T.key(w)),
+      compatible:rows=>rows.every(r=>r.off||T.key(r.rel)===0)
+    };
+  }
+  return {create};
+})();
+if(typeof module!=='undefined')module.exports=Projection;
 
 </script>
 <script>
@@ -1904,7 +2063,7 @@ const Motion=(()=>{
       const key=tab+'/'+t.id,done=get('done.'+key);
       let inside='';
       if(tab==='regular'){
-        const {box:b,html}=Diagram.draw(Studies.source(t),t.names,false);
+        const {box:b,html}=Diagram.preview(Studies.source(t),t.names);
         inside='<svg viewBox="'+[b.x-b.width/2,b.y-b.height/2,b.width,b.height].join(' ')+'" aria-hidden="true">'+html+'</svg><b>'+t.title+'</b><small>'+t.next.length+' vertices</small>';
       }else if(tab==='build'){
         const G=A.graph(A.target(t)),{box:b,html}=Diagram.preview(G,t.names);
@@ -1933,8 +2092,9 @@ const Motion=(()=>{
       '<p>Try <a class="link" href="#example/large">Ten million vertices</a> and turn off the long relation. Watch the order as well as the graph.</p>');
   }
   function help(){
+    const colors='<h3>Color nodes</h3><p>Color each word by its endpoint in the selected group. In D₃, for example, both directions of a flip lead to the same blue vertex. Choose a color to follow the vertices that will merge. Turn on Original words to see how different paths reach that element.</p>';
     if(mode==='player'){
-      modal('Play a presentation','<p>Select a presentation and drag its equations into order, or use the arrows. Manual advances one relation at a time. Animate plays the sequence at your chosen speed.</p><p>Undo pauses playback and removes the last applied relation. You can rearrange any remaining steps. Reset returns to the free group with your chosen order.</p><p>Gold marks the identity. Mint marks your current vertex. Try walking before a collapse, then follow the same word in the new graph.</p>');return;
+      modal('Play a presentation','<p>Select a presentation and drag its equations into order, or use the arrows. Manual advances one relation at a time. Animate plays the sequence at your chosen speed.</p><p>Undo pauses playback and removes the last applied relation. You can rearrange any remaining steps. Reset returns to the free group with your chosen order.</p><p>Gold marks the identity. Mint marks your current vertex. Try walking before a collapse, then follow the same word in the new graph.</p>'+colors);return;
     }
     if(mode==='regular'){
       modal('The regularity test','<p>Read products from '+direction()+'. Every colored line without an arrow goes both ways. The numbers identify vertices in the original diagram.</p>'+
@@ -1945,7 +2105,7 @@ const Motion=(()=>{
     }
     modal('Group presentations','<p>Begin with the free group on two generators. In '+math('⟨a, b | ab = ba⟩')+' the bar means “subject to.” Starting anywhere, the two paths must end together. All consequences of that identification also apply.</p>'+
       '<h3>Read the graph</h3><p>Read products from '+direction()+'. Walking a then b gives '+math(rtl?'ba':'ab')+'. Use the direction button to change notation while keeping your path.</p><p>Gold marks the identity. Mint marks your current vertex. Gray vertices all have the same status. Follow a colored arrow for a generator and go against it for its inverse. A solid line without an arrow goes both ways. A loop stays at the same vertex. Select a vertex to move there, or use the four walk buttons. Drag the diagram to pan.</p>'+
-      '<h3>Experiment</h3><p>Switch equations off, edit them or remove them. Click any history entry to revisit that presentation. Export saves your sequence, the intermediate groups and the reasons for their orders.</p>'+
+      colors+'<h3>Experiment</h3><p>Switch equations off, edit them or remove them. Click any history entry to revisit that presentation. Export saves your sequence, the intermediate groups and the reasons for their orders.</p>'+
       '<h3>Minimal or minimum?</h3><p>A minimal set has no dispensable equation. A minimum set has the fewest equations among all presentations using these two generators. A minimum within a supplied list can be larger than the unrestricted minimum.</p>'+
       '<p>For a finite group on two formal generators you need at least two equations. One relation imposes at most one linear condition on the two exponent sums, leaving an infinite abelian quotient.</p>'+
       '<div class="tabs" style="margin:18px 0 0">'+btn('syntax','Input guide')+btn('limits','Order and limits')+btn('trim','Try removing relations')+'</div>');
@@ -1963,7 +2123,7 @@ const Motion=(()=>{
     if(id)memory.set(id,{log,at});
     const home=!item&&kind!=='free';
     $('#go-back').hidden=home&&!window.history.state.fromApp;
-    $('#landing').hidden=!home;$('.workspace').hidden=home;$('#home-link').hidden=home;
+    $('#landing').hidden=!home;$('.workspace').hidden=home;$('#home-link').setAttribute('aria-current',home?'page':'false');
     $('#expanded-player').hidden=true;
     $('#activity').hidden=true;
     window.scrollTo(0,0);
@@ -1978,6 +2138,7 @@ const Motion=(()=>{
     names=item?item.names:['a','b'];
     goal=['build','trim'].includes(mode)?C.targets.find(t=>t.id===k):null;
     target=goal?A.target(goal):null;
+    resetColors();
     view=mode==='build'?'target':mode==='regular'?'both':'mine';
     $('#board').classList.toggle('study',mode==='regular');
     $('#board h2').textContent=mode==='regular'?'Regularity test':'Cayley graph';
@@ -1986,7 +2147,7 @@ const Motion=(()=>{
     if(mode==='regular')start=Studies.analyze(item,initial[inspectRow]).pass[0];
     ({log,at}=memory.get(id)||{log:[],at:-1});
     radius=names.length===3?2:3;walk=[];targetWalk=[];model=null;replay=null;
-    all('nav button').forEach(b=>b.classList.toggle('active',b.dataset.action===(goal?'challenges':item?'explore':'free')));
+    all('nav button').forEach(b=>b.classList.toggle('active',b.dataset.action===(goal?'challenges':mode==='player'?'groups':item?'explore':'free')));
     $('#activity').hidden=!item;
     if(item){
       const title=mode==='player'?'Present '+item.title+' · order '+item.order:mode==='build'?'Build '+goal.name:item.title;
@@ -2151,10 +2312,14 @@ const Motion=(()=>{
     $('#group').innerHTML='<b>'+title.replace(/∗\[([^\]]+)\]/,'∗<sub>$1</sub>')+'</b><small>Order '+(size===null?'unknown':'= '+order(size))+'</small>';
     $('#why').textContent=(rtl&&reason.startsWith('Substitute ')?'Left-to-right notation. ':'')+reason;
     let msg='',good=false;
-    if(mode==='player'&&count===rows.length){
+    if(mode==='player'&&activity.id==='dic6/4'&&name==='C₃ ⋊ C₈'){
+      msg='Here s has order 8. Its square is r³, and it inverts r⁴ of order 3. Compare the 24 vertices in “Four relations”.';
+    }else if(mode==='player'&&activity.id==='dic6/0'&&name==='C₆ ⋊ C₄'){
+      msg='Here s has order 4. This group is also Dic₆ × C₂. No element has order 8. Compare “Three essential relations”.';
+    }else if(mode==='player'&&count===rows.length){
       good=size===activity.order;
       if(good&&activity.id==='dic6/4'){
-        msg='Minimal, but not minimum. Without the order-six relation, the group has order 24. Dropping either other relation gives an infinite group. Compare “Two relations”.';
+        msg='Minimal, but not minimum. Without the order-six relation, the group is C₃ ⋊ C₈ of order 24. Dropping either other relation gives an infinite group. Compare “Two relations”.';
       }else if(good)msg='Complete · '+activity.title+' of order '+order(size)+'. Try a different order or another presentation.';
     }else if(mode==='mystery'&&count===rows.length){
       msg='You found '+activity.answer+'. Open the explanation to see why.';good=true;
@@ -2216,6 +2381,57 @@ const Motion=(()=>{
       link?.classList.add('traced');p=q;
     }
   }
+  const colorNodes=$('#color-nodes'),colorGroup=$('#color-group'),originalWords=$('#original-words');
+  let quotient=null,pinned=null,layoutStyle='';
+  colorGroup.innerHTML=C.targets.map(t=>'<option value="'+t.id+'">'+t.name+(t.variant?' · '+t.variant:'')+'</option>').join('');
+  function resetColors(){
+    quotient=null;pinned=null;layoutStyle='';
+    $('#layout-option').hidden=true;
+    $('#color-option').hidden=mode==='regular';
+    $('#color-panel').hidden=true;
+  }
+  function nodeColors(){
+    const enabled=colorNodes.checked&&mode!=='regular';
+    $('#color-panel').hidden=!enabled;
+    if(!enabled)return null;
+    const choose=['free','example'].includes(mode);
+    const t=choose?C.targets.find(g=>g.id===colorGroup.value):goal||activity;
+    if(!quotient||quotient.source!==t){
+      const marked=mode==='collapse'?{...t,order:1}:t;
+      quotient={source:t,...Projection.create(marked)};
+      pinned=null;
+    }
+    const group=choose||goal?t.name:mode==='player'?activity.title:'the final group';
+    colorGroup.hidden=!choose;
+    $('#color-target').textContent=choose?'Color by':'Color by '+group;
+    const ok=quotient.compatible(rows);
+    originalWords.parentElement.hidden=!ok;
+    $('#color-key').hidden=!ok;
+    if(!ok){
+      $('#color-caption').textContent='An active relation fails in '+group+'. Choose another group or undo that relation to restore the colors.';
+      return null;
+    }
+    const label=w=>w.length?fmt(w):'1';
+    const key=$('#color-key'),offset=key.scrollLeft;
+    key.innerHTML=quotient.images.map(({id,word,fill})=>btn('pin-image',math(label(word)),'',
+      'data-index="'+id+'" style="--swatch:'+fill+'" aria-pressed="'+(pinned===id)+'"')).join('');
+    key.scrollLeft=offset;
+    $('#color-caption').textContent=pinned===null?'Words with the same color end at the same element in '+group+'. Select a color to follow it.':
+      'Following '+label(quotient.images.find(x=>x.id===pinned).word)+' in '+group+'. Select it again to show all colors.';
+    const {image}=quotient;
+    return w=>{
+      const a=image(w);
+      return {...a,label:label(a.word),original:originalWords.checked,dim:pinned!==null&&a.id!==pinned};
+    };
+  }
+  function offerLayouts(){
+    const options=plots.map(p=>Diagram.layouts(p.G)).find(list=>list.length);
+    $('#layout-option').hidden=!options;
+    if(!options)return;
+    const field=$('#layout');
+    field.innerHTML=options.map(s=>'<option>'+s+'</option>').join('');
+    field.value=options.includes(layoutStyle)?layoutStyle:options[0];
+  }
   function draw(reset=false){
     if(!model)return;
     if(reset){zoom=1;pan=[0,0]}
@@ -2223,7 +2439,9 @@ const Motion=(()=>{
     $('#switch').hidden=!goal;
     $('#switch').innerHTML=goal?[['mine','Your graph'],['target','Target · '+goal.name],['both','Both']].map(([k,v])=>btn(k,v,view===k?'active':'')).join(''):'';
     plots=[];
+    const paint=nodeColors();
     function figure(G,title,isGoal){
+      G.paint=paint;G.style=layoutStyle;
       const {box:b,html}=Diagram.draw(G,names,labels);
       plots.push({b,G,isGoal});
       return '<figure>'+(view==='both'?'<figcaption>'+title+'</figcaption>':'')+
@@ -2237,7 +2455,7 @@ const Motion=(()=>{
       trace(svg,plots[i].G,plots[i].isGoal?targetWalk:walk);
       if(plots[i].isGoal)for(const v of bad)svg.querySelector('[data-index="'+v+'"]')?.classList.add('error');
     });
-    applyView();
+    offerLayouts();applyView();
     const targetOnly=view==='target',G=plots[0].G;
     $('#radius').hidden=targetOnly||mine.full;
     $('#depth').textContent='Radius '+mine.radius;
@@ -2251,7 +2469,7 @@ const Motion=(()=>{
     const here=G.nodes[G.here];
     const word=fmt(w),short=here?Diagram.vertexLabel(here,names,G.here===G.home):word;
     $('#walk').innerHTML='<h3>'+(targetOnly?'Walk target':'Walk')+'</h3><div class="walk-keys">'+[1,-1,2,-2].map(c=>btn('step',math(fmt([c])),Math.abs(c)===1?'red':'blue','data-index="'+c+'"')).join('')+
-      ic('back','back','Undo last move',w.length?'':'disabled')+btn('home','Home','',w.length?'':'disabled')+'</div>'+
+      ic('back','back','Undo last move',w.length?'':'disabled')+btn('home','Reset walk','',w.length?'':'disabled')+'</div>'+
       '<div class="path">'+(w.length?'Path '+math(word)+(word!==short?' = '+math(short):''):'Start at '+math(short)+' or select a vertex')+'</div>'+
       (w.length&&!$('#entry').hidden&&(!goal||targetOnly&&word!==short)?btn('capture',goal?'Use relation':'Close this path','tint'):'');
   }
@@ -2461,6 +2679,11 @@ const Motion=(()=>{
     }
   }
   document.addEventListener('change',e=>{
+    if(e.target.id==='layout'){layoutStyle=e.target.value;draw(true);return}
+    if([colorGroup,colorNodes,originalWords].includes(e.target)){
+      if(e.target!==originalWords)pinned=null;
+      draw();return;
+    }
     if(e.target.id==='speed'){delay=+e.target.value;schedule();return}
     const input=e.target.closest('#rules input');if(!input)return;
     const i=+input.dataset.index,r=rows[i],on=input.checked;
@@ -2533,6 +2756,7 @@ const Motion=(()=>{
       case 'hint':modal('A hint for '+goal.name,note()+'<p>'+goal.hint+'</p>');break;
       case 'proof':proof();break;
       case 'check':if(!busy)modal('Check minimality','<p>'+$('#message').textContent+'</p><ol>'+model.tests.map((t,j)=>'<li>'+math(eq(active(rows)[j]))+' · '+t.status+'<br>Order without it = '+order(t.size)+'</li>').join('')+'</ol>');break;
+      case 'pin-image':pinned=pinned===i?null:i;draw();break;
       case 'labels':labels=!labels;b.setAttribute('aria-pressed',String(labels));draw();break;
       case 'expand':expand();break;
       case 'replay':play();break;
