@@ -501,7 +501,14 @@ function makeAlgebra(rank=2) {
     return false;
   }
   function identify(M,library){
-    if(rank===3||!M.table||M.size===1)return M.name;
+    if(rank===3||M.size===1)return M.name;
+    if(!M.table){
+      if(M.kind==='extension'&&M.size<=48&&library.some(t=>t.order===M.size)){
+        const table=asTable(M);
+        for(const t of library)if(t.order===M.size&&isomorphic(table,target(t)))return t.name;
+      }
+      return M.name;
+    }
     if(M.table[0][1]!==undefined&&M.key([1,2])===M.key([2,1])){
       const exponent=Math.max(...ordersOf(M.table).orders);
       return abelianName(M.size/exponent,exponent);

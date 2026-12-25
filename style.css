@@ -364,9 +364,9 @@ dialog.wide{width:min(94vw,840px)}
  #motion-tools{padding-inline:9px;gap:9px}
 }
 /* Keep edges and vertex outlines legible in the miniature diagrams. */
-:is(.group-choice,.launch,.task,.picker-header) .edges path[stroke]{vector-effect:non-scaling-stroke;stroke-width:1.45}
-:is(.group-choice,.launch,.task,.picker-header) .vertex circle{vector-effect:non-scaling-stroke;stroke-width:1.05}
-:is(.group-choice,.launch,.task,.picker-header) svg{pointer-events:none}
+:is(.group-choice,.launch,.task,.picker-header,.sequence-choice) .edges path[stroke]{vector-effect:non-scaling-stroke;stroke-width:1.45}
+:is(.group-choice,.launch,.task,.picker-header,.sequence-choice) .vertex circle{vector-effect:non-scaling-stroke;stroke-width:1.05}
+:is(.group-choice,.launch,.task,.picker-header,.sequence-choice) svg{pointer-events:none}
 .launch .edges path[stroke-dasharray]{display:none}
 .morph circle{vector-effect:non-scaling-stroke;stroke-width:1.6}
 #plot .vertex:hover circle:last-of-type{stroke:#00776a}
@@ -399,3 +399,9 @@ dialog .heading .tools{margin-left:auto}
 #color-caption{font-size:12.5px}
 .vertex[data-image]:hover{opacity:1}
 @media(max-width:420px){.walk-keys{flex-wrap:wrap}.color-settings label{margin-left:0}}
+.group-search{display:flex;align-items:center;gap:12px;position:sticky;top:64px;background:white;z-index:2;padding:8px 0 14px;font-size:13px;color:var(--muted)}
+.group-search input{min-width:0;flex:1;font:inherit;font-size:15px;padding:9px 12px;border-radius:8px;border:1px solid var(--border)}
+.sequence-choice svg{width:84px;height:84px}
+.sequence-choice>span:nth-child(2){overflow-wrap:anywhere}
+.all-groups .group-choice b{font-size:17px}
+@media(max-width:540px){.sequence-choice svg{width:58px;height:60px}.all-groups .group-choice b{font-size:14px}}

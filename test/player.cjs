@@ -47,3 +47,14 @@ for(const id of ['d10','d12','dic12','a4','f21']){
  assert.ok(radius>=2.7&&radius<=3.1);
 }
 console.log('Verified quotient images, preview sizes and both order-24 extensions.');
+for(const id of ['a4','s4']){
+ const group=groups.find(t=>t.id===id);
+ for(const entry of [group,group.options[0]]){
+  const G=A.graph(A.target(entry));
+  for(const [i,p] of G.nodes.entries()){
+   assert.notEqual(p.next[1],p.next[-1]);
+   assert.equal(G.nodes[G.nodes[p.next[1]].next[1]].next[1],i);
+   assert.equal(p.next[2],p.next[-2]);
+  }
+ }
+}

@@ -1,7 +1,7 @@
 // Layout is separate from the algebra. Coordinates never determine equality.
 const Diagram=(()=>{
   const colors=['','#df2621','#163ff1','#259403'], tau=2*Math.PI;
-  let rtl=false;
+  let rtl=false,identity='e';
   const xy=(r,t)=>[r*Math.cos(t),r*Math.sin(t)];
   function orbit(nodes,g,i=0){
     const out=[];
@@ -18,13 +18,20 @@ const Diagram=(()=>{
   }
   function layout(G){
     const {nodes:P,edges:E,full}=G,N=P.length;
-    for(const p of P){delete p.grid;delete p.cycle;delete p.rim;delete p.layer}
+    for(const p of P){delete p.grid;delete p.cycle;delete p.rim;delete p.layer;delete p.solid}
     const put=(i,x,y,r=21)=>Object.assign(P[i],{x,y,r});
     const ring=(ids,R,r,offset=0)=>ids.forEach((i,j)=>put(i,...xy(R,offset-tau*j/ids.length),r));
     const n=orbit(P,1).length,m=orbit(P,2).length;
     const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
-    // Planar embedding of the (2,3,k) graphs. Fix one alternating face.
+    // Fix one face of a spherical triangle group, then relax its interior.
     function polyhedron(g){
+      if(!g){
+        // Two directed cycles meet at each vertex. Their alternating
+        // squares close in one of the two orientations of generator b.
+        const closes=b=>[1,b,1,b].reduce((v,c)=>P[v].next[c],0)===0;
+        if(!closes(2)&&!closes(-2))return false;
+        return embed(orbit(P,n>m?1:2),[1,-1,2,-2]);
+      }
       const boundary=[];
       let i=0;
       do{
@@ -32,14 +39,19 @@ const Diagram=(()=>{
       }while(i&&boundary.length<=10);
       if(i||new Set(boundary).size!==boundary.length)return false;
       const k=boundary.length/2;
-      if(![[3,12],[4,24],[5,60]].some(([j,h])=>j===k&&h===N))return false;
+      const turn=g===1?m:n;
+      if(![[3,3,12],[3,4,24],[4,3,24],[3,5,60],[5,3,60]].some(([a,b,h])=>turn===a&&k===b&&h===N))return false;
+      return embed(boundary,[g,3-g,g-3]);
+    }
+    function embed(boundary,steps){
+      P.forEach(p=>p.solid=true);
       const border=new Set(boundary);
-      for(const v of border)P[v].rim=true;
+      if(boundary.length>=6)for(const v of border)P[v].rim=true;
       P.forEach((_,i)=>put(i,0,0));
-      ring(boundary,260,19,Math.PI/k/2);
+      ring(boundary,260,19,Math.PI/boundary.length);
       for(let iter=0;iter<300;iter++)for(const [j,p] of P.entries())if(!border.has(j)){
-        const vs=[p.next[g],p.next[3-g],p.next[g-3]].map(i=>P[i]);
-        for(const key of ['x','y'])p[key]=vs.reduce((a,v)=>a+v[key],0)/3;
+        const vs=steps.map(c=>P[p.next[c]]);
+        for(const key of ['x','y'])p[key]=vs.reduce((a,v)=>a+v[key],0)/vs.length;
       }
       const radii=P.map(p=>Math.round(Math.hypot(p.x,p.y)));
       const bands=[...new Set(radii)].sort((a,b)=>a-b);
@@ -63,7 +75,23 @@ const Diagram=(()=>{
           return;
         }
       }
-      if((n===2&&m===3||n===3&&m===2)&&polyhedron(n===2?1:2))return;
+      if((n===2&&m>=3||m===2&&n>=3)&&polyhedron(n===2?1:2))return;
+      if(Math.min(n,m)===3&&({3:12,4:24,5:60})[Math.max(n,m)]===N&&polyhedron(0))return;
+      // Four orbits of LEFT multiplication by a, in the Explorer's
+      // binary tetrahedral layout. The displayed edges still act on the right.
+      if(N===24&&n===6&&m===6){
+        const end=(v,w)=>w.reduce((i,c)=>P[i].next[c],v);
+        const z=end(0,[1,1,1]);
+        if(end(0,[2,2,2])===z&&end(0,[1,2,2,1,2,2])===z){
+          const seeds=[[],[1,2,1],[1,1,2],[1,2,1,1,1,2]];
+          const circles=seeds.map(w=>orbit(P,1).map(i=>end(i,w)));
+          if(new Set(circles.flat()).size===N){
+            circles.forEach((ids,j)=>ring(ids,[333,87,169,251][j],23,-tau*[0,-1,3,8][j]/24));
+            circles[0].forEach(i=>P[i].cycle=1);
+            return;
+          }
+        }
+      }
       if(n===2&&m===2){
         const ids=[0];while(ids.length<N)ids.push(P[ids.at(-1)].next[ids.length%2?1:2]);
         ring(ids,185,Math.min(25,460/N),Math.PI/N);return;
@@ -258,9 +286,9 @@ const Diagram=(()=>{
     return true;
   }
   function vertexLabel(p,names,home=false){
-    if(home&&!p.normal)return 'e';
+    if(home)return identity;
     const w=p.normal||Algebra.reduce(p.w);
-    if(p.normal&&!w.length)return '1';
+    if(!w.length)return identity;
     return Algebra.format(rtl?w.slice().reverse():w,names);
   }
   function preview(G,names){return draw(G,names,false,true)}
@@ -327,7 +355,7 @@ const Diagram=(()=>{
           const vx=(p.x+q.x)/2-box.x,vy=(p.y+q.y)/2-box.y;
           if(vy*dx-vx*dy<0)bend*=-1;
         }
-      }else if(G.full&&d>180&&P.length>4&&c===2&&!two)bend=44;
+      }else if(!p.solid&&G.full&&d>180&&P.length>4&&c===2&&!two)bend=44;
       edge.bend=bend;
       // Curved wrap-around edges can extend past the extreme nodes.
       if(bend&&!aligned){
@@ -364,6 +392,6 @@ const Diagram=(()=>{
     }).join('');
     return {box,html:'<g class="edges">'+arcs+ends+'</g><g class="vertices">'+dots+'</g>'};
   }
-  return {setDirection(value){rtl=value},vertexLabel,preview,draw,layout,layouts,line,loop};
+  return {setIdentity(value){identity=value},setDirection(value){rtl=value},vertexLabel,preview,draw,layout,layouts,line,loop};
 })();
 if(typeof module!=='undefined')module.exports=Diagram;

@@ -6,7 +6,7 @@ Open [Group presentations.html](dist/Group%20presentations.html) in a browser. T
 
 ## Home and presentation player
 
-Select **Groups** from any screen to choose among all 23 groups, or pick a featured group on the home page. The 96 presentations include changes of generators, short presentations, redundant equations and hidden groups. Select a presentation to start at its free group. Drag equations or use the arrows to rearrange unapplied steps.
+Select **Groups** from any screen to choose among all 92 groups, or pick a featured group on the home page. The 332 presentations include changes of generators, short presentations, redundant equations and hidden groups. Select a presentation to start at its free group. Drag equations or use the arrows to rearrange unapplied steps.
 
 - **Manual** applies one equation with **Next relation**.
 - **Animate** offers three speeds. Play, pause, resume or play the sequence again. Undo pauses playback and backs up one step. Reset returns to the free group with the chosen ordering. The full history remains available until a new step replaces the redo branch.
@@ -19,6 +19,15 @@ Select **Groups** from any screen to choose among all 23 groups, or pick a featu
 Try **Dic₆ → Three essential relations**. Removing r⁶ = 1 leaves a group of order 24. Removing s² = r³ allows s to have infinite order. Removing sr = r⁵s leaves a group mapping onto C₃ ∗ C₂. Compare **Two relations**. Conjugation by s there inverts r, so the shared power r³ = s² forces r³ = r⁻³. Writing r⁵ instead of r⁻¹ makes the order-six relation essential.
 
 A lesson to try is **Dic₆ → Four relations**. Apply the shared power last to get 24 vertices just before the final collapse. Then reset and bring the last two equations to the front. Which steps now leave the graph unchanged?
+
+## Finding a group
+
+Search by name or order in **Groups**. The player includes all 91 groups in the Small Groups Explorer admitting a generating pair, plus A₅. Even cyclic groups use a pair here, with one generator expressible in terms of the other. V₄ and the alternating and symmetric group examples use e. Dihedral groups and most other examples use 1. Both inputs are accepted.
+
+- Search **24** to compare the two groups obtained by dropping different Dic₆ relations. In **C₃ ⋊ C₈**, choose the second presentation. In **C₆ ⋊ C₄**, also known as Dic₆ × C₂, choose the first.
+- Compare **D₄ → Standard** and **Positive power**. Remove the rotation period. Does writing r³ instead of r⁻¹ matter now?
+- **SL₂(ℤ₃)** has six presentations. Try the braid relation and the presentation with two shared powers.
+- **S₄** has seven presentations, covering all generating pairs up to an automorphism and swapping colors. Compare the truncated cube, truncated octahedron and rhombicuboctahedron. The Nauru graph in the Explorer uses three involutions.
 
 ## First experiments
 
@@ -78,7 +87,8 @@ The editor accepts arbitrary equations in free play. It never filters free play 
 ## Development
 
 - `sequences.js` provides the presentations for the player. `motion.js` interpolates graph neighborhoods, carries vertices through quotients and follows moves on complete graphs.
-- `node test/player.cjs` verifies all 96 presentations by isomorphism. `node test/player-browser.cjs` checks the home page, playback and animated walks in Chrome.
+- With the Small Groups Explorer checked out as `../small-groups`, `node test/explorer.cjs` checks coverage, isomorphisms and every ordered generating pair of S₄.
+- `node test/player.cjs` verifies all 332 presentations by isomorphism. `node test/player-browser.cjs` checks the home page, playback and animated walks in Chrome.
 
 - `projection.js` evaluates signed words in the final marked group. `node test/visuals-browser.cjs` checks the coloring, thumbnails, layouts and both order-24 examples in Chrome.
 - `algebra.js` implements parsing, exact normal forms, enumeration, local graphs, isomorphism checks and relation tests.

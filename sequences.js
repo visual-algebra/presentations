@@ -2,14 +2,15 @@
 // abstract group may use different generating pairs and Cayley graphs.
 function sequences(catalog){
   const groups=[];
-  for(const t of catalog.targets){
+  for(const t of catalog.library){
     if(t.id==='mirrors')continue;
     const options=[];
     function add(label,rules,pair=t.names){
       options.push({id:t.id+'/'+options.length,label,names:[...pair],rules:typeof rules==='string'?rules.split(','):rules,
         title:t.name,order:t.order,groupId:t.id});
     }
-    add(t.id==='trivial'?'Direct':t.id==='q8'||t.id.startsWith('dic')?'Four relations':'Standard',t.rules);
+    const dic=t.id==='q8'||t.id==='q32'||/^dic\d+$/.test(t.id);
+    add(t.id==='dic6xc2'?'From Dic₆ · omit r³ = s²':t.id==='trivial'?'Direct':dic?'Four relations':'Standard',t.rules);
     if(/^d\d+$/.test(t.id)){
       const n=t.order/2;
       add('A second reflection','r'+n+',f2,(rf)2');
@@ -20,7 +21,8 @@ function sequences(catalog){
         add('Two relations','f2,rf=fr2');
         add('One short braid','aba=bab,a2','ab');
       }
-    }else if(t.id==='q8'||t.id.startsWith('dic')){
+      add('Positive power','r'+n+',f2,rf=fr'+(n-1));
+    }else if(dic){
       const m=t.order/4,[r,s]=t.names;
       add('Two relations',t.rules.slice(2));
       add('Reversing a power',r+'^'+m+'='+s+'2,'+s+r+'='+r+'^-1'+s);
@@ -29,10 +31,17 @@ function sequences(catalog){
       if(m===2)add('Two commutators','ab=b3a,ba=a3b','ab');
     }else if(['a4','s4','a5'].includes(t.id)){
       const n={a4:3,s4:4,a5:5}[t.id];
-      add('Two rotations','a'+n+',b3,(ab^-1)2');
+      add(t.id==='s4'?'Rhombicuboctahedron · red squares':t.id==='a4'?'Cuboctahedron':'Icosidodecahedron','a'+n+',b3,(ab^-1)2');
       add('Hidden triangles','(ab)2,(ab2)3,(abab2)'+n);
       if(n>3)add('An involution and a longer turn','a2,b'+n+',(ab)3');
       else add('Two triangles','a3,b3,(ab)2');
+      if(t.id==='s4'){
+        options[0].label='Truncated cube';
+        options[3].label='Truncated octahedron';
+        add('Rhombicuboctahedron','a3,b4,(ab)2');
+        add('Two 4-cycles','a4,b4,(a2b)2,(ab)3');
+        add('Truncated cube · swap colors','a2,b3,(ab)4');
+      }
     }else if(t.id==='trivial'){
       for(const s of catalog.puzzles)add(s.title,s.rules);
     }else if(t.id==='f21'){
@@ -50,6 +59,7 @@ function sequences(catalog){
       add('A different basis','a3,(ab)3,ab=ba');
       add('Two paths to a cube','a3=b3,b3,ab=ba');
     }
+    for(const version of t.versions||[])add(...version);
     groups.push({...t,options});
   }
   return groups;

@@ -16,11 +16,77 @@ const Catalog=(()=>{
     group('mirrors','D₄',8,'st','s2,t2,(st)4','Each color undoes itself. Count how many repeats of st bring you home.',{variant:'Two flips'}),
     ...[8,10,12].map(n=>group('dic'+n,'Dic'+sub(n),2*n,'rs','r'+n+',s4,rsr=s,r'+n/2+'=s2',dicHint)),
     group('f21','C₇ ⋊ C₃',21,'ab','a7,b3,ba=a2b','Try moving b past a. Count the red steps in the new path.'),
-    group('a4','A₄',12,'ab','a2,b3,(ab)3','Find the orders of a, b and ab.'),
-    group('s4','S₄',24,'ab','a2,b3,(ab)4','Walk in alternating colors. How many pairs close a loop?'),
+    group('a4','A₄',12,'ab','a3,b2,(ab)3','Find the orders of a, b and ab.'),
+    group('s4','S₄',24,'ab','a3,b2,(ab)4','Walk in alternating colors. How many pairs close a loop?'),
     group('a5','A₅',60,'ab','a2,b3,(ab)5','Look for a two-step loop, a triangle and a loop alternating between colors.'),
     group('trivial','{e}',1,'ab','a,b','Each color traces a loop at the identity.')
   ];
+  // Additional player groups. Alternate presentations use the same two
+  // letters but can change which elements those letters represent.
+  const extra=[];
+  function include(key,name,n,rules,versions=[],pair='ab'){
+    const id=key==='C9'?'cyclic9':key.toLowerCase();
+    extra.push(group(id,name,n,pair,rules,'',{versions,key}));
+  }
+  const C=n=>'C'+sub(n);
+  for(let n=2;n<=32;n++)if(n!==6&&n!==12){
+    const k=n===2?1:n%2?2:n/2;
+    include('C'+n,C(n),n,'a'+n+',b=a'+k,[
+      ['Opposite steps','ab,a'+n],
+      ['Consecutive powers','a=b2,a'+Math.floor(n/2)+(n%2?'b':'')]
+    ]);
+  }
+  for(const n of [11,13,14,15,16])include('D'+n,'D'+sub(n),2*n,'r'+n+',f2,rf=fr^-1',[],'rf');
+  for(const n of [14,16])include(n===14?'Dic14':'Q32',n===14?'Dic₁₄':'Q₃₂',2*n,'r'+n+',s4,rsr=s,r'+n/2+'=s2',[],'rs');
+  for(const [m,n] of [[4,2],[6,2],[8,2],[4,4],[6,3],[10,2],[12,2],[5,5],[9,3],[14,2],[16,2],[8,4]]){
+    include('C'+m+'xC'+n,C(m)+' × '+C(n),m*n,'a'+m+',b'+n+',ab=ba',[
+      ['Diagonal generator','a'+m+',(ab)'+n+',ab=ba'],
+      ['Shared power','a'+m+'=b'+n+',b'+n+',ab=ba']
+    ]);
+  }
+  for(const [key,title,m,n,k] of [
+    ['SD8','SD₈',8,2,3],['SA8','SA₈',8,2,5],['SD16','SD₁₆',16,2,7],['SA16','SA₁₆',16,2,9],
+    ['C9rtC3','C₉ ⋊ C₃',9,3,4],['C4rtC4','C₄ ⋊ C₄',4,4,3],['AGL15','AGL₁(ℤ₅)',5,4,2],
+    ['D3xC5','D₃ × C₅',15,2,11],['D5xC3','D₅ × C₃',15,2,4],['D4xC3','D₄ × C₃',12,2,7],
+    ['D3xC4','D₃ × C₄',12,2,5],['D3xC3','D₃ × C₃',3,6,2]
+  ]){
+    include(key,title,m*n,'a'+m+',b'+n+',ba=a'+k+'b',[
+      ['Negative power','a'+m+',b'+n+',ba=a^-'+(m-k)+'b'],
+      key==='D3xC5'?['A shared power','a15,b2=a12,ba=a^-4b']:['Shift the second generator','a'+m+',(a^-1b)'+n+',ba=a'+k+'b']
+    ]);
+  }
+  include('C3rtC8','C₃ ⋊ C₈',24,'a3,b8,ba=a^-1b',[
+    ['From Dic₆ · omit r⁶ = 1','s2=r3,sr=r5s','rs'],
+    ['A cycle of length twelve','r12,s2=r3,sr=r5s','rs'],
+    ['Inversion by a product','a3,(ab)8,aba=b']
+  ]);
+  include('Dic6xC2','C₆ ⋊ C₄',24,'r6,s4,rsr=s',[
+    ['Inversion','a6,b4,ba=a^-1b','ab'],
+    ['Fifth power','r6,s4,sr=r5s','rs'],
+    ['Shift the second generator','a6,(ab)4,aba=b','ab']
+  ],'rs');
+  include('SL23','SL₂(ℤ₃)',24,'a6,a3=b3,a3=(ab2)2',[
+    ['Two shared powers','a3=b3,a3=(ab)2'],
+    ['Braid on two elements of order three','a3,b3,aba=bab'],
+    ['Orders four and three','a4,b3,a2=(ab)3'],
+    ['A central square','a4,b3,a2b=ba2,(ab)3=a2'],
+    ['Two squares coincide','a3,b3,(ab)4,(ab)2=(ba)2']
+  ]);
+  // Nielsen changes of basis for the remaining groups. Substitute in
+  // each defining equation so no extra generator needs to be introduced.
+  for(const [key,title,n,rules] of [
+    ['Heis3','Heis(ℤ₃)',27,'a3,b3,(ab)3,(ab^-1)3'],
+    ['C3rtD4','C₃ ⋊ D₄',24,'a6,b4,ba2=a^-2b,a3ba3=b^-1'],
+    ['Q8xC3','Q₈ × C₃',24,'a12,b2=a6,ba=a7b'],
+    ['V4rtC4','V₄ ⋊ C₄',16,'a4,b2,a2b=ba2,(baba^-1)2'],
+    ['A4xC2','A₄ × C₂',24,'a6,b2,a3b=ba3,(a4b)3'],
+    ['S4xC2','S₄ × C₂',48,'a6,b2,a3b=ba3,(a4b)4']
+  ])include(key,title,n,rules,[
+    ['Use a product as generator',rules.replaceAll('b','(a^-1b)')],
+    key==='Q8xC3'?['Negative power','a12,b2=a6,ba=a^-5b']:['Change the first generator',rules.replaceAll('a','(ab^-1)')]
+  ]);
+  const library=targets.concat(extra);
+  for(const t of library)t.identity=/^(v4|a4|s4|a5|a4xc2|s4xc2|trivial)$/.test(t.id)?'e':'1';
   const puzzles=[
     ['squares','Conjugate squares','ab=b2a,ba=a2b','Each generator conjugates the other to its square. What is left after just one relation?',
       ['Read ab = b²a as aba⁻¹ = b². Then aba⁻¹b⁻¹ = b.',
@@ -66,6 +132,6 @@ const Catalog=(()=>{
     ['f21','A hidden seventh power','a7,b3,ba=a2b,a14,b6',2,
       'Conjugate a by b three times. Since b³ = e, this gives a = a⁸. The order relation on a follows.']
   ].map(([id,title,rules,min,proof])=>({id,title,rules:rules.split(','),min,proof,...{names:targets.find(t=>t.id===id).names}}));
-  return {targets,puzzles,examples,trims};
+  return {targets,library,puzzles,examples,trims};
 })();
 if(typeof module!=='undefined')module.exports=Catalog;
