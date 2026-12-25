@@ -1,0 +1,71 @@
+// Each target specifies a marked group. The engine constructs its
+// regular action independently of the student's proposed relations.
+const Catalog=(()=>{
+  const sub=n=>[...String(n)].map(x=>'₀₁₂₃₄₅₆₇₈₉'[x]).join('');
+  const group=(id,name,order,pair,rules,hint,extras={})=>({id,name,order,names:[...pair],rules:rules.split(','),hint,...extras});
+  const dicHint='Follow the two paths rsr and s. Then look for a power of r that reaches the same vertex as s².';
+  const targets=[
+    group('d3','D₃',6,'rf','r3,f2,rf=fr^-1','A flip reverses a rotation. Write the inverse rotation using only forward moves.'),
+    group('dic6','Dic₆',12,'rs','r6,s4,rsr=s,r3=s2',dicHint),
+    group('q8','Q₈',8,'ij','i4,j4,iji=j,i2=j2','Which powers of i and j reach the same opposite vertex? Also compare iji with j.'),
+    group('v4','C₂ × C₂',4,'ab','a2,b2,ab=ba','Look for two short loops and a square with the same endpoints for ab and ba.'),
+    group('c6','C₆',6,'ab','a6,b=a2','One color jumps two places along the other cycle.'),
+    group('c9','C₃ × C₃',9,'ab','a3,b3,ab=ba','Each color forms triangles. Check whether the order of two different moves matters.'),
+    group('torus','C₃ × C₄',12,'ab','a3,b4,ab=ba','Try moving one step in each color, in either order. Can a single word generate the group?'),
+    ...[4,5,6,7,8,9,10,12].map(n=>group('d'+n,'D'+sub(n),2*n,'rf','r'+n+',f2,rf=fr^-1','Compare a flip followed by a rotation with a rotation backwards followed by a flip.')),
+    group('mirrors','D₄',8,'st','s2,t2,(st)4','Each color undoes itself. Count how many repeats of st bring you home.',{variant:'Two flips'}),
+    ...[8,10,12].map(n=>group('dic'+n,'Dic'+sub(n),2*n,'rs','r'+n+',s4,rsr=s,r'+n/2+'=s2',dicHint)),
+    group('f21','C₇ ⋊ C₃',21,'ab','a7,b3,ba=a2b','Try moving b past a. Count the red steps in the new path.'),
+    group('a4','A₄',12,'ab','a2,b3,(ab)3','Find the orders of a, b and ab.'),
+    group('s4','S₄',24,'ab','a2,b3,(ab)4','Walk in alternating colors. How many pairs close a loop?'),
+    group('a5','A₅',60,'ab','a2,b3,(ab)5','Look for a two-step loop, a triangle and a loop alternating between colors.'),
+    group('trivial','{e}',1,'ab','a,b','Each color traces a loop at the identity.')
+  ];
+  const puzzles=[
+    ['squares','Conjugate squares','ab=b2a,ba=a2b','Each generator conjugates the other to its square. What is left after just one relation?',
+      ['Read ab = b²a as aba⁻¹ = b². Then aba⁻¹b⁻¹ = b.',
+       'The second relation gives bab⁻¹a⁻¹ = a. The two left sides are inverses, so b = a⁻¹.',
+       'Now a and b commute. The first relation gives b = b², so b = e. Its inverse a is also e.']],
+    ['braid','The braid trick','aba=bab,a2=b3','Try conjugating a by ab. What happens to the square of a?',
+      ['The braid relation says (ab)a = b(ab). Thus conjugation by ab carries a to b.',
+       'The common power a² = b³ commutes with both generators. Conjugating it by ab leaves it fixed and also gives b².',
+       'So b² = b³, hence b = e. The conjugate generator a is also e.']],
+    ['coprime','Two clocks','a2,b3,aba=bab','Predict the intermediate order after two equations. Does it depend on which pair you choose?',
+      ['The braid relation makes a and b conjugate, since (ab)a = b(ab).',
+       'Their common order divides both 2 and 3. Both must have order 1.',
+       'Try each pair first. The three possible intermediate groups have orders 6, 24 and ∞.']],
+    ['powers','Consecutive powers','a2=b3,a3=b5','Can you express one generator as a power of the other without assuming they commute?',
+      ['Compute a³(a²)⁻¹ in two ways. It equals a and also b⁵b⁻³ = b².',
+       'Now a² = b⁴ = b³. Cancel b³ to get b = e, so a = e.']],
+    ['square','A cycle of squares','a=b2,b=a2,(ab^-1)2','Can you keep a nontrivial cyclic group until the very last step?',
+      ['From a = b² and b = a² we get b = b⁴. The first two relations give C₃.',
+       'Since ab⁻¹ = b, the third relation says b² = e. But b³ = e, so b = e and a = e.']],
+    ['lattice','The long way home','a6,b10,ab=ba,a2=b3,a3=b5','Build a 60-vertex group first. Then see how far the last two relations take you on their own.',
+      ['With only the power rules and commutativity you have C₆ × C₁₀.',
+       'The last two equations alone give a = a³(a²)⁻¹ = b². Then b⁴ = b³ forces b = e.',
+       'All three starting rules are dispensable. How many vertices disappear if you add a³ = b⁵ before a² = b³?']]
+  ].map(([id,title,rules,prompt,proof])=>({id,title,rules:rules.split(','),prompt,proof,names:['a','b']}));
+  const examples=[
+    ['plane','From a tree to a grid','ab=ba','Why does a single relation turn the free group into an infinite grid? Try adding a⁴ = e, then b³ = e.'],
+    ['flips','Two infinite orders','a2,b2','Two involutions can generate an infinite group. Walk ab repeatedly. How does (ab)⁵ = e change the picture?'],
+    ['triangle','The disappearing relation','a3,b2,ab=ba2','Turn off a³ = e. Then replace ab = ba² with ab = ba⁻¹. What made the order finite?'],
+    ['large','Ten million vertices','a^10000000,b','Switch off the long power. Which visible edges change? Why can the same neighborhood have two different orders?'],
+    ['simple','Sixty from three loops','a2,b3,(ab)5','This gives A₅. Change 5 to 4, then to 3. Which groups do you get? What can the search prove for 7?']
+  ].map(([id,title,rules,prompt])=>({id,title,rules:rules.split(','),prompt,names:['a','b']}));
+  const trims=[
+    ['d3','Two ways to present D₃','r3,f2,rf=fr^-1,rf=fr2',2,
+      'Keep f² = e. With rf = fr⁻¹ you need r³ = e. With rf = fr² conjugating twice gives r = r⁴, so the order relation follows. Both sets are minimal. Only the pair is minimum.'],
+    ['dic6','Four relations for Dic₆','r6,s4,rsr=s,r3=s2',2,
+      'The relation rsr = s makes conjugation by s invert r. Since r³ = s² commutes with s, r³ = r⁻³. Thus r⁶ = e and s⁴ = r⁶ = e. Without the shared power, the other three give 24 elements. Without inversion, they map onto C₃ ∗ C₂.'],
+    ['trivial','A disguised identity','a2,b3,aba=bab,a2=b3',2,
+      'The braid makes a and b conjugate. With a² = b³ the common power is central, so b² = b³ and both generators vanish. Alternatively, use the first three relations. Each is then indispensable.'],
+    ['q8','Too many loops in Q₈','i4,j4,i2=j2,iji=j,jij=i',2,
+      'Keep i² = j² and iji = j. Conjugation by j both inverts i and fixes i², forcing i⁴ = e. Now j⁴ = e as well.'],
+    ['v4','A square in disguise','a2,b2,ab=ba,(ab)2,a4,b6',3,
+      'The two involution rules plus commutativity suffice. You can substitute (ab)² = e for commutativity. Check the smaller subsets by removing one relation at a time.'],
+    ['f21','A hidden seventh power','a7,b3,ba=a2b,a14,b6',2,
+      'Conjugate a by b three times. Since b³ = e, this gives a = a⁸. The order relation on a follows.']
+  ].map(([id,title,rules,min,proof])=>({id,title,rules:rules.split(','),min,proof,...{names:targets.find(t=>t.id===id).names}}));
+  return {targets,puzzles,examples,trims};
+})();
+if(typeof module!=='undefined')module.exports=Catalog;

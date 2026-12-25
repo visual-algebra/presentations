@@ -1,0 +1,55 @@
+// Each item gives a marked presentation. Different choices for one
+// abstract group may use different generating pairs and Cayley graphs.
+function sequences(catalog){
+  const groups=[];
+  for(const t of catalog.targets){
+    if(t.id==='mirrors')continue;
+    const options=[];
+    function add(label,rules,pair=t.names){
+      options.push({id:t.id+'/'+options.length,label,names:[...pair],rules:typeof rules==='string'?rules.split(','):rules,
+        title:t.name,order:t.order,groupId:t.id});
+    }
+    add(t.id==='trivial'?'Direct':t.id==='q8'||t.id.startsWith('dic')?'Four relations':'Standard',t.rules);
+    if(/^d\d+$/.test(t.id)){
+      const n=t.order/2;
+      add('A second reflection','r'+n+',f2,(rf)2');
+      add('Two reflections','s2,t2,(st)'+n,'st');
+      const alternating=s=>s.repeat(n).slice(0,n);
+      add('Alternating paths','s2,t2,'+alternating('st')+'='+alternating('ts'),'st');
+      if(n===3){
+        add('Two relations','f2,rf=fr2');
+        add('One short braid','aba=bab,a2','ab');
+      }
+    }else if(t.id==='q8'||t.id.startsWith('dic')){
+      const m=t.order/4,[r,s]=t.names;
+      add('Two relations',t.rules.slice(2));
+      add('Reversing a power',r+'^'+m+'='+s+'2,'+s+r+'='+r+'^-1'+s);
+      add('Three paths to one vertex','a2=b'+m+',(ab)2=a2','ab');
+      if(m===2)add('Two commutators','ab=b3a,ba=a3b','ab');
+    }else if(['a4','s4','a5'].includes(t.id)){
+      const n={a4:3,s4:4,a5:5}[t.id];
+      add('Two rotations','a'+n+',b3,(ab^-1)2');
+      add('Hidden triangles','(ab)2,(ab2)3,(abab2)'+n);
+      if(n>3)add('An involution and a longer turn','a2,b'+n+',(ab)3');
+      else add('Two triangles','a3,b3,(ab)2');
+    }else if(t.id==='trivial'){
+      for(const s of catalog.puzzles)add(s.title,s.rules);
+    }else if(t.id==='f21'){
+      add('Three doublings','ba=a2b,b3');
+      add('Inverse action','a7,b3,ba=a4b');
+    }else if(t.id==='c6'||t.id==='torus'){
+      add('One cycle and a jump','a'+t.order+',b=a'+(t.order/2));
+      add('Coprime orders','a'+(t.order/3)+',b3,ab=ba');
+      if(t.id==='torus')add('Reverse the jump','b12,a=b5');
+    }else if(t.id==='v4'){
+      add('Two reflections','a2,b2,(ab)2');
+      add('A shared square','a2=b2,a2,ab=ba');
+    }else if(t.id==='c9'){
+      add('A different basis','a3,(ab)3,ab=ba');
+      add('Two paths to a cube','a3=b3,b3,ab=ba');
+    }
+    groups.push({...t,options});
+  }
+  return groups;
+}
+if(typeof module!=='undefined')module.exports=sequences;

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Build Cayley graphs from two generators, explore unexpected collapses and find minimal presentations.">
+  <title>Group presentations · Visual Algebra</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="algebra.js"></script>
+  <script defer src="catalog.js"></script>
+  <script defer src="studies.js"></script>
+  <script defer src="graph.js"></script>
+  <script defer src="sequences.js"></script>
+  <script defer src="motion.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap mast">
+      <a class="brand" href="https://visual-algebra.github.io/">
+        <svg width="44" height="44" viewBox="0 0 60 60" fill="none" stroke-width="2.7" aria-hidden="true">
+          <path stroke="#db3933" d="M2 30H58M20 9H40M20 51H40"/>
+          <path stroke="#275bcc" d="M30 1V59M9 20V40M51 20V40"/>
+          <g fill="#09685f" stroke="white" stroke-width="1.2"><circle cx="30" cy="30" r="5"/><circle cx="9" cy="30" r="4"/><circle cx="51" cy="30" r="4"/><circle cx="30" cy="9" r="4"/><circle cx="30" cy="51" r="4"/></g>
+        </svg>
+        Visual Algebra
+      </a>
+      <h1><a href="#home">Group presentations</a></h1>
+      <nav aria-label="Activities">
+        <a id="home-link" href="#home">Home</a>
+        <button data-action="free">Free play</button>
+        <button data-action="explore">Explore <span data-icon="down"></span></button>
+        <button data-action="challenges">Challenges <span data-icon="down"></span></button>
+      </nav>
+      <button data-action="help" class="help" aria-label="Help"><span data-icon="help"></span> <span>Help</span></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="landing" hidden></div>
+    <section id="activity" hidden></section>
+    <div class="workspace" hidden>
+      <div class="sidebar">
+        <section class="panel editor">
+          <div class="row heading">
+            <h2>Presentation</h2>
+            <div class="tools">
+              <button data-action="undo" title="Undo" aria-label="Undo"><span data-icon="undo"></span></button>
+              <button data-action="redo" title="Redo" aria-label="Redo"><span data-icon="redo"></span></button>
+              <button data-action="restart" title="Start over"><span data-icon="reset"></span> Reset</button>
+            </div>
+          </div>
+          <div class="summary">
+            <div id="formula" class="math"></div>
+            <div class="row result"><span id="group"></span><button data-action="reason" title="How do we know?" aria-label="Explain the result"><span data-icon="info"></span></button></div>
+            <p id="why" hidden></p>
+          </div>
+          <div id="message" role="status" hidden></div>
+          <div id="entry">
+            <form id="relation-form">
+              <div class="row"><label for="relation">Add a relation</label><button type="button" data-action="syntax" class="link">Input guide</button></div>
+              <div class="input-row"><input type="text" id="relation" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" maxlength="600" required><button class="primary" id="submit"><span data-icon="plus"></span> Add</button></div>
+              <button type="button" class="link" data-action="cancel" hidden>Cancel edit</button>
+            </form>
+            <div id="error" role="alert" hidden></div>
+          </div>
+          <div id="choices"></div>
+          <div id="rules"></div>
+          <div id="verdict"></div>
+          <div id="actions"></div>
+        </section>
+        <section class="panel log">
+          <div class="row heading"><h2><span data-icon="history"></span> History</h2><button data-action="save" title="Download full history"><span data-icon="download"></span> Export</button></div>
+          <div id="history"></div>
+        </section>
+      </div>
+      <section id="board" class="panel">
+        <div class="row heading">
+          <h2>Cayley graph</h2>
+          <div id="legend"></div>
+          <div class="tools">
+            <button data-action="labels" title="Show or hide vertex labels" aria-label="Vertex labels" aria-pressed="true"><span data-icon="label"></span></button>
+            <button data-action="expand"><span data-icon="expand"></span> Expand</button>
+          </div>
+        </div>
+        <div id="motion-tools"><label><input type="checkbox" id="animate-move"> Animate moves</label><label><input type="checkbox" id="animate-merge"> Animate collapse</label></div>
+        <div id="switch" hidden></div>
+        <div class="view">
+          <div id="plot"></div>
+          <div class="overlay">
+            <div id="radius" class="control"><button data-action="less" title="Show fewer steps" aria-label="Decrease radius"><span data-icon="minus"></span></button><span id="depth"></span><button data-action="more" title="Show more steps" aria-label="Increase radius"><span data-icon="plus"></span></button></div>
+            <button id="replay" data-action="replay" hidden><span data-icon="play"></span> Replay</button>
+            <div class="control zoom"><button data-action="out" aria-label="Zoom out" title="Zoom out"><span data-icon="minus"></span></button><button data-action="fit" title="Fit graph to view">Fit</button><button data-action="in" title="Zoom in" aria-label="Zoom in"><span data-icon="plus"></span></button></div>
+          </div>
+        </div>
+        <div id="caption"></div>
+        <div id="walk"></div>
+        <div id="expanded-player" hidden></div>
+        <div id="expanded-entry"></div>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap"><a href="https://visual-algebra.github.io/">Visual Algebra</a><span>Group presentations</span><button data-action="limits">How are orders determined?</button></footer>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="row heading"><h2 id="dialog-title"></h2><button data-action="close" aria-label="Close"><span data-icon="close"></span></button></div>
+    <div id="content"></div>
+  </dialog>
+</body>
+</html>
