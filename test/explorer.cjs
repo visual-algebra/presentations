@@ -1,7 +1,8 @@
 // Optional cross-check using a sibling checkout of the Small Groups Explorer.
 const assert=require('node:assert/strict'),A=require('../algebra');
 const E=require('../../small-groups/groups'),models=require('../../small-groups/algebra');
-const directory=require('../sequences')(require('../catalog'));
+const all=require('../sequences')(require('../catalog'));
+const directory=all.filter(t=>t.names.length===2);
 const ids={C1:'trivial',C9:'cyclic9',C12:'torus',C3xC3:'c9',Q16:'dic8',C7rtC3:'f21'};
 const checked=new Set(),excluded=[];
 for(const {key} of [...E.entries,...['D3','D4','D5','D6','Q8','Dic6'].map(key=>({key}))]){
@@ -24,7 +25,7 @@ console.log(checked.size,'Explorer groups verified. No generating pair:',exclude
 
 // Test every marked generating pair, allowing a swap of the two colors.
 // Evaluating the defining relations gives a surjection of equal-size groups.
-const s4=E.create('S4'),rules=directory.find(t=>t.id==='s4').options.map(t=>A.parse(t.rules.join(','),t.names));
+const s4=E.create('S4'),rules=directory.find(t=>t.id==='s4').options.filter(t=>t.names.length===2).map(t=>A.parse(t.rules.join(','),t.names));
 function fits(x,y){
  const step={1:x,2:y,'-1':s4.inverse(x),'-2':s4.inverse(y)};
  return rules.some(rows=>rows.every(r=>r.rel.reduce((i,c)=>s4.mul(i,step[c]),0)===0));
@@ -35,3 +36,25 @@ for(const x of s4.elements)for(const y of s4.elements)if(s4.closure([x,y]).lengt
  pairs++;
 }
 console.log('Verified',pairs,'ordered generating pairs of S₄ up to swapping colors.');
+
+// All three generator colors, all sites, and each view of the solid.
+const geometry=require('../../small-groups/geometry'),triples=require('../triples');
+const polar=(i,n,r)=>[270+r*Math.cos(i*2*Math.PI/n),196-r*Math.sin(i*2*Math.PI/n)];
+for(const t of all.flatMap(t=>t.options).filter(t=>t.shape)){
+ const key={cube:'C2x3',permutahedron:'S4',nauru:'S4',octahedral:'S4xC2'}[t.shape];
+ const g=E.create(key),gens={permutahedron:[12,16,13],nauru:[19,22,13]}[t.shape]||g.gens;
+ const G=A.graph(A.target(t)),sites=G.nodes.map(p=>p.w.reduce((v,c)=>g.step(v,gens[Math.abs(c)-1]),0));
+ assert.ok(triples.mark(G,t));
+ assert.equal(new Set(sites).size,g.size);
+ for(const [i,p] of G.nodes.entries())for(const [j,h] of gens.entries())assert.equal(sites[p.next[j+1]],g.step(sites[i],h));
+ const views=t.shape==='octahedral'?{Octagon:'auto',Square:'squareFace',Hexagon:'hexFace','3D':'solid'}:{default:t.shape};
+ for(const [style,layout] of Object.entries(views)){
+  Object.assign(G,{style,yaw:22,pitch:16});
+  const points=triples.project(G),{pts,depth}=geometry(g,polar).cayley({gens,layout});
+  for(const [i,v] of sites.entries()){
+   assert.ok(Math.hypot(points[i][0]+270-pts[v][0],points[i][1]+196-pts[v][1])<1e-8,t.shape+' '+style+' '+i);
+   if(depth)assert.ok(Math.abs(depth[v]-G.depth[i])<1e-8);
+  }
+ }
+ console.log(t.label,'matches Explorer.');
+}

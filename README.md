@@ -6,7 +6,7 @@ Open [Group presentations.html](dist/Group%20presentations.html) in a browser. T
 
 ## Home and presentation player
 
-Select **Groups** from any screen to choose among all 92 groups, or pick a featured group on the home page. The 332 presentations include changes of generators, short presentations, redundant equations and hidden groups. Select a presentation to start at its free group. Drag equations or use the arrows to rearrange unapplied steps.
+Select **Groups** from any screen to choose among all 93 groups, or pick a featured group on the home page. The 336 presentations include changes of generators, short presentations, redundant equations and hidden groups. Select a presentation to start at its free group. Drag equations or use the arrows to rearrange unapplied steps.
 
 - **Manual** applies one equation with **Next relation**.
 - **Animate** offers three speeds. Play, pause, resume or play the sequence again. Undo pauses playback and backs up one step. Reset returns to the free group with the chosen ordering. The full history remains available until a new step replaces the redo branch.
@@ -22,12 +22,23 @@ A lesson to try is **Dic₆ → Four relations**. Apply the shared power last to
 
 ## Finding a group
 
-Search by name or order in **Groups**. The player includes all 91 groups in the Small Groups Explorer admitting a generating pair, plus A₅. Even cyclic groups use a pair here, with one generator expressible in terms of the other. V₄ and the alternating and symmetric group examples use e. Dihedral groups and most other examples use 1. Both inputs are accepted.
+Search by name or order in **Groups**. The player includes all 91 groups in the Small Groups Explorer admitting a generating pair, plus A₅ and C₂³. Even cyclic groups use a pair here, with one generator expressible in terms of the other. V₄ and the alternating and symmetric group examples use e. Dihedral groups and most other examples use 1. Both inputs are accepted.
 
 - Search **24** to compare the two groups obtained by dropping different Dic₆ relations. In **C₃ ⋊ C₈**, choose the second presentation. In **C₆ ⋊ C₄**, also known as Dic₆ × C₂, choose the first.
 - Compare **D₄ → Standard** and **Positive power**. Remove the rotation period. Does writing r³ instead of r⁻¹ matter now?
 - **SL₂(ℤ₃)** has six presentations. Try the braid relation and the presentation with two shared powers.
-- **S₄** has seven presentations, covering all generating pairs up to an automorphism and swapping colors. Compare the truncated cube, truncated octahedron and rhombicuboctahedron. The Nauru graph in the Explorer uses three involutions.
+- **S₄** has seven two-generator presentations, covering all generating pairs up to an automorphism and swapping colors. Compare the truncated cube, truncated octahedron and rhombicuboctahedron.
+
+### Three generators
+
+The first row in **Groups** opens four guided presentations on the free group F₃. Use the green buttons to walk the third generator in either direction. Free play still starts at F₂.
+
+- **C₂³ · Cube** uses three coordinate flips. Make two commute and find the new squares.
+- **S₄ · Permutahedron** uses (34), (23) and (12). Compare its squares and hexagons with the two-generator truncated octahedron.
+- **S₄ · Nauru graph** uses (14), (13) and (12). Apply the three involution relations and all three hexagon relations first. The resulting honeycomb is infinite. Adding (abac)² = e gives the 24-vertex Nauru graph.
+- **S₄ × C₂ · Truncated cuboctahedron** uses three mirrors. After the final step, choose **Layout** to look down an octagon, hexagon or square. Select **3D** and drag to rotate, or use **Turn** and **Tilt**. **Expand** gives you more room.
+
+The player shows neighborhoods of radius 2 or 3 in the free group. After the involution relations it can show larger neighborhoods for mirror groups. If a different order produces an intermediate presentation the solver cannot identify, the app reports the limits of the partial graph.
 
 ## First experiments
 
@@ -86,9 +97,10 @@ The editor accepts arbitrary equations in free play. It never filters free play 
 
 ## Development
 
-- `sequences.js` provides the presentations for the player. `motion.js` interpolates graph neighborhoods, carries vertices through quotients and follows moves on complete graphs.
+- `sequences.js` provides the presentations for the player. `triples.js` checks the three-generator actions and positions their vertices. `motion.js` interpolates graph neighborhoods, carries vertices through quotients and follows moves on complete graphs.
 - With the Small Groups Explorer checked out as `../small-groups`, `node test/explorer.cjs` checks coverage, isomorphisms and every ordered generating pair of S₄.
-- `node test/player.cjs` verifies all 332 presentations by isomorphism. `node test/player-browser.cjs` checks the home page, playback and animated walks in Chrome.
+- `node test/triples.cjs` checks all 320 subsets of the guided triples. `node test/triples-browser.cjs` exercises the guided graphs and the rotatable solid.
+- `node test/player.cjs` verifies the 332 generating pairs by isomorphism and the four triples by checking every colored move. `node test/player-browser.cjs` checks the home page, playback and animated walks in Chrome.
 
 - `projection.js` evaluates signed words in the final marked group. `node test/visuals-browser.cjs` checks the coloring, thumbnails, layouts and both order-24 examples in Chrome.
 - `algebra.js` implements parsing, exact normal forms, enumeration, local graphs, isomorphism checks and relation tests.

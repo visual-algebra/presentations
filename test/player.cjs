@@ -1,11 +1,12 @@
 const assert=require('node:assert/strict'),A=require('../algebra'),C=require('../catalog'),groups=require('../sequences')(C);
 let count=0;
 for(const g of groups){
- assert.ok(g.options.length>=3);
+ assert.ok(g.options.length>=(g.id==='c2x3'?1:3));
  for(const t of g.options){
   const rows=A.parse(t.rules.join(','),t.names),m=A.solve(rows.map(r=>r.rel),t.names);
   assert.equal(m.size,t.order,t.id);
-  assert.ok(A.isomorphic(A.asTable(m),A.target(g)),t.id);
+  if(t.names.length===3)assert.ok(require('../triples').mark(A.graph(m),t),t.id);
+  else assert.ok(A.isomorphic(A.asTable(m),A.target(g)),t.id);
   count++;
  }
 }

@@ -40,7 +40,9 @@ const Motion=(()=>{
     const layer=element('g',svg);layer.classList.add('morph');
     const edges=element('g',layer),points=element('g',layer);
     const temp=document.createElementNS(svg.namespaceURI,'svg');temp.innerHTML=prior.html;
-    const prev=[...temp.querySelectorAll('.vertex')],next=[...svg.querySelectorAll('.vertices .vertex')];
+    // A rotating solid paints rear vertices first, independently of word order.
+    const indexed=root=>[...root.querySelectorAll('.vertices .vertex')].sort((a,b)=>a.dataset.index-b.dataset.index);
+    const prev=indexed(temp),next=indexed(svg);
     const tracks=[];
     function track(el,p,q,base,enter,exit){
       const node=el.cloneNode(true);

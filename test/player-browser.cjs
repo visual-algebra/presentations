@@ -19,7 +19,7 @@ const {pathToFileURL}=require('node:url');
   }
  };
  await p.goto(url);await p.waitForSelector('#landing');await shot('home');await fits();
- await btn('groups');assert.equal(await p.locator('.all-groups .group-choice').count(),92);
+ await btn('groups');assert.equal(await p.locator('.all-groups .group-choice').count(),93);
  await click('dialog [data-key=dic6]');await shot('choose');await click('a[href="#player/dic6/0"]');
  await idle();await shot('player');await fits();
  await click('[data-action=down][data-index="0"]');

@@ -438,6 +438,24 @@ dialog .heading .tools{margin-left:auto}
 @media(max-width:540px){.sequence-choice svg{width:58px;height:60px}.all-groups .group-choice b{font-size:14px}}
 .morph text.fine{visibility:hidden}.detail .morph text.fine{visibility:visible}
 
+/* Three-generator presentations */
+#triples{margin-bottom:15px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+#triples h3{margin:0 0 9px}
+#triples>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#triples a{text-align:center;text-decoration:none}
+#triples a:focus-visible{outline:2px solid var(--dark)}
+.walk-keys button.green{color:#257314;background:#f2fcef;border-color:#c7e6bc}
+#rotation{display:flex;align-items:center;flex-wrap:wrap;gap:7px 14px;padding:0 var(--pad) 10px;font-size:13px;color:var(--muted)}
+#rotation label{display:flex;align-items:center;gap:5px}
+#rotation input{width:clamp(80px,10vw,135px);accent-color:var(--dark)}
+#rotation button{font-size:12px;padding:4px 7px}
+#plot .rear{opacity:.35}
+#plot .rear:hover,#plot .rear.traced{opacity:1}
+@media(max-width:600px){
+ #triples>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #legend{gap:5px}#legend svg{width:15px}
+}
+
 </style>
 </head>
 <body>
@@ -514,6 +532,11 @@ dialog .heading .tools{margin-left:auto}
         <div id="motion-tools"><label><input type="checkbox" id="animate-move"> Animate moves</label><label><input type="checkbox" id="animate-merge"> Animate collapse</label>
           <label id="color-option"><input type="checkbox" id="color-nodes"> Color nodes</label>
           <label id="layout-option" hidden>Layout <select id="layout"></select></label>
+        </div>
+        <div id="rotation" hidden>
+          <label>Turn <input type="range" id="yaw" min="-180" max="180" value="22"></label>
+          <label>Tilt <input type="range" id="pitch" min="-90" max="90" value="16"></label>
+          <button data-action="reset-angle">Reset view</button>
         </div>
         <div id="color-panel" hidden>
           <div class="color-settings">
@@ -867,7 +890,7 @@ function makeAlgebra(rank=2) {
       }else for(const c of w)v=table[v][c];
       return v;
     };
-    return {table,key,kind:'table',size:table.length,name:table.length===1?'{e}':'',
+    return {rank,table,key,kind:'table',size:table.length,name:table.length===1?'{e}':'',
       reason:'The table closed at '+table.length+' '+(table.length===1?'vertex':'vertices')+'. Every move has an inverse and each relation closes at every vertex. Only forced identifications were used.'};
   }
   function enumerate(rs,limit=2100000){
@@ -922,7 +945,62 @@ function makeAlgebra(rank=2) {
     }
     return '';
   }
-  // Three colors are used only by the two polyhedron activities.
+  // Adding all three involution relations gives a Coxeter quotient
+  // for these pairwise rules. An infinite quotient proves infinitude
+  // even when the player puts the power relations last.
+  function mirrors(rs,names){
+    const pairs=new Map(),squares=new Set();
+    for(const w of rs){
+      if(w.length===2&&w[0]===w[1]){squares.add(Math.abs(w[0]));continue}
+      if(![4,6,8].includes(w.length)||w.some((c,i)=>Math.abs(c)!==Math.abs(w[i%2])))return;
+      const pair=w.slice(0,2).map(Math.abs).sort().join('');
+      if(pair[0]===pair[1]||pairs.has(pair))return;
+      pairs.set(pair,w.length/2);
+    }
+    const edges=['12','23','13'],free=edges.find(k=>!pairs.has(k));
+    const periods=edges.map(k=>pairs.get(k)||0);
+    if(!free&&periods.some(m=>m!==3))return; // finite examples use enumeration
+    const reason=free?'With all three square relations, '+names[free[0]-1]+' and '+names[free[1]-1]+' generate an infinite dihedral subgroup. Their product has infinite order.':
+      'Reflections in the sides of an equilateral triangle satisfy these relations. They generate an infinite tiling of the plane.';
+    if(squares.size<3)return {name:'',kind:'partial',size:Infinity,rs,reason:'Even adding all three square relations leaves an infinite quotient. '+reason};
+    if(!free){
+      // The dual of the triangle tiling is the honeycomb. Every hexagon
+      // boundary is a defining relation, so every closed walk is trivial.
+      // Use exact triangular lattice coordinates in a basis at 60 degrees.
+      const dx=[1,0,-1,-1,0,1],dy=[0,1,1,0,-1,-1];
+      function key(w){
+        let x=0,y=0,turn=0,sign=1;
+        for(const c of w){
+          const a=sign*2*(Math.abs(c)-1),d=mod(turn+a,6);
+          x+=dx[d];y+=dy[d];turn=mod(turn+2*a+3,6);sign=-sign;
+        }
+        return x+','+y;
+      }
+      return {name:'Affine Ã₂',kind:'mirrors',size:Infinity,periods,key,reason};
+    }
+    // Write each other mirror g as (g h) h, where h is common
+    // to the two constrained pairs. Moving h right inverts each factor.
+    // The two rotations have no mixed relation, giving a free product.
+    const h=6-Number(free[0])-Number(free[1]);
+    const period=g=>pairs.get([g,h].sort().join(''))||0;
+    function key(w){
+      const stack=[];
+      let sign=1;
+      for(const c of w){
+        const g=Math.abs(c);
+        if(g!==h){
+          const k=mod(sign+(stack.at(-1)?.[0]===g?stack.pop()[1]:0),period(g));
+          if(k)stack.push([g,k]);
+        }
+        sign=-sign;
+      }
+      return sign+':'+stack.join();
+    }
+    const factors=[...pairs.values()].map(m=>m===2?'V₄':'D'+sub(m));
+    const name=factors.length===1?factors[0]+' ∗ C₂':factors.join(' ∗[C₂] ');
+    return {name,kind:'mirrors',size:Infinity,periods,key,reason};
+  }
+
   // If one generator occurs once, eliminate it and read all moves
   // (including that generator) in the equivalent two-generator model.
   function three(rs,names){
@@ -952,6 +1030,11 @@ function makeAlgebra(rank=2) {
     }
     if(rs.length<3)return {name:'',kind:'partial',size:Infinity,rs,
       reason:'Fewer than three equations leave an infinite abelian quotient on three generators.'};
+    const reflection=mirrors(rs,names);
+    if(reflection)return reflection;
+    const missing=[1,2,3].find(g=>rs.every(w=>w.reduce((s,c)=>s+(Math.abs(c)===g?Math.sign(c):0),0)===0));
+    if(missing)return {name:'',kind:'partial',size:Infinity,rs,
+      reason:'The exponent sum of '+names[missing-1]+' vanishes in every relation. Counting this exponent gives a map onto ℤ.'};
     const m=enumerate(rs);
     if(m){
       if(m.size===2)m.name='C₂';
@@ -961,6 +1044,7 @@ function makeAlgebra(rank=2) {
   }
   const cache=new Map();
   function solve(rs,names=['a','b']){
+    if(rank===2&&names.length===3)return makeAlgebra(3).solve(rs,names);
     rs=rs.filter(w=>w.big||w.length);
     const id=names.join()+JSON.stringify(rs);
     if(cache.has(id))return cache.get(id);
@@ -972,14 +1056,15 @@ function makeAlgebra(rank=2) {
         reason:reason||'The bounded search did not close. The group could be finite or infinite. More vertices may still merge.'};
     }
     if(cache.size>=96)cache.delete(cache.keys().next().value);
-    cache.set(id,M);return M;
+    M.rank=rank;cache.set(id,M);return M;
   }
   // Breadth-first words in the labelled regular action. Finite tables
   // and local balls share the same edge representation.
   function graph(M,radius=3,walk=[],old=[]){
-    if(rank===3)radius=Math.min(3,radius);
+    if(rank===2&&M.rank===3)return makeAlgebra(3).graph(M,radius,walk,old);
+    const maxRadius=M.periods?(M.periods.every(m=>m===3)?5:4):(rank===3||!M.key?3:5);
+    if(rank===3||!M.key)radius=Math.min(maxRadius,radius);
     const exact=!!M.key,full=exact&&M.size<=128;
-    if(!exact)radius=Math.min(radius,3);
     const center=full?[]:walk,key=M.key||partial(M.rs,radius,center);
     const nodes=[],byKey=new Map(),edges=[],missing=[];
     function add(w,local){
@@ -1004,11 +1089,12 @@ function makeAlgebra(rank=2) {
       if(!two||j>i)edges.push({i,j,c,two});
     }
     const locate=w=>byKey.get(key(w))??-1;
-    return {nodes,edges,missing,rank,full:full||exact&&M.size===nodes.length,exact,kind:M.kind,orders:M.orders,
+    return {nodes,edges,missing,rank,maxRadius,periods:M.periods,full:full||exact&&M.size===nodes.length,exact,kind:M.kind,orders:M.orders,
       radius,home:locate([]),here:locate(walk),map:old.map(locate)};
   }
   function asTable(M){
     if(M.table)return M;
+    if(rank===2&&M.rank===3)return makeAlgebra(3).asTable(M);
     if(!M.key||M.size>128)return;
     return tableModel(graph(M).nodes.map(p=>p.next));
   }
@@ -1049,7 +1135,7 @@ function makeAlgebra(rank=2) {
     return false;
   }
   function identify(M,library){
-    if(rank===3||M.size===1)return M.name;
+    if(rank===3||M.rank===3||M.size===1)return M.name;
     if(!M.table){
       if(M.kind==='extension'&&M.size<=48&&library.some(t=>t.order===M.size)){
         const table=asTable(M);
@@ -1371,8 +1457,75 @@ if(typeof module!=='undefined')module.exports=Studies;
 
 </script>
 <script>
+// The Small Groups Explorer layouts, centered at (0,0). Use each vertex's
+// word so that changing the order of the relations never moves a site.
+const Triples=(()=>{
+  const point=(angle,r)=>[r*Math.cos(angle),-r*Math.sin(angle)];
+  const nauru=['4321','3142','2314','1432','4213','3421','2143','1324','4132','3214','2431','1243',
+    '2341','1342','4312','3412','2413','1423','4123','3124','2134','1234','4231','3241'];
+  function step(shape,x,g){
+    if(shape==='cube')return x^(1<<(g-1));
+    const y=x.slice();
+    if(shape==='octahedral'){
+      // Right multiplication acts on the columns of a signed permutation.
+      if(g===1)y[0]=-y[0];
+      else [y[g-2],y[g-1]]=[y[g-1],y[g-2]];
+    }else{
+      const [i,j]=shape==='nauru'?[0,4-g]:[y.indexOf(4-g),y.indexOf(5-g)];
+      [y[i],y[j]]=[y[j],y[i]];
+    }
+    return y;
+  }
+  function mark(G,t){
+    if(!t?.shape||!G.full||G.rank!==3||G.nodes.length!==t.order)return false;
+    const {shape}=t,origin=shape==='cube'?0:shape==='octahedral'?[1,2,3]:[1,2,3,4];
+    const sites=G.nodes.map(p=>p.w.reduce((v,c)=>step(shape,v,Math.abs(c)),origin));
+    // Check the entire colored action before naming the group or placing it.
+    if(new Set(sites.map(String)).size!==t.order||!G.nodes.every((p,i)=>
+      [1,2,3].every(c=>p.next[c]===p.next[-c]&&String(step(shape,sites[i],c))===String(sites[p.next[c]]))))return false;
+    G.shape=shape;
+    G.sites=sites;
+    return true;
+  }
+  function project(G){
+    const {shape,style,sites}=G;
+    G.depth=null;
+    if(shape==='cube')return sites.map(x=>point(([0,1,3,2][x%4]+.5)*Math.PI/2,x<4?195:91));
+    if(shape==='nauru')return sites.map(w=>{
+      const i=nauru.indexOf(w.join(''));
+      return point((i%12)*Math.PI/6,i<12?164:308);
+    });
+    if(shape==='permutahedron')return sites.map(([a,b,c,d])=>
+      point(Math.atan2(a-b,c-d),[78,155,238,313,442][a+b-3]));
+    if(style==='3D')G.depth=[];
+    return sites.map(columns=>{
+      const xyz=[];
+      columns.forEach((c,i)=>xyz[Math.abs(c)-1]=Math.sign(c)*(1+i*(style==='3D'||style==='Square'||style==='Hexagon'?Math.SQRT2:1)));
+      const [x,y,z]=xyz;
+      if(style==='3D'){
+        const yaw=G.yaw*Math.PI/180,pitch=G.pitch*Math.PI/180;
+        const u=x*Math.cos(yaw)-y*Math.sin(yaw),v=x*Math.sin(yaw)+y*Math.cos(yaw);
+        G.depth.push(v*Math.cos(pitch)+z*Math.sin(pitch));
+        return [96*u,-96*(z*Math.cos(pitch)-v*Math.sin(pitch))];
+      }
+      if(style==='Square'||style==='Hexagon'){
+        const u=(x-y)/Math.SQRT2;
+        const [v,w]=style==='Square'?[z,(x+y)/Math.SQRT2]:[(x+y-2*z)/Math.sqrt(6),(x+y+z)/Math.sqrt(3)];
+        const r=204*Math.atan2(Math.hypot(u,v),w);
+        return point(Math.atan2(v,u),r>540?(style==='Square'?776:610):r);
+      }
+      return point(Math.atan2(y,x),[535,450,360,276,190,91][[-3,-2,-1,1,2,3].indexOf(z)]);
+    });
+  }
+  return {mark,project};
+})();
+if(typeof module!=='undefined')module.exports=Triples;
+
+</script>
+<script>
 // Layout is separate from the algebra. Coordinates never determine equality.
 const Diagram=(()=>{
+  const triples=typeof module==='undefined'?Triples:require('./triples');
   const colors=['','#df2621','#163ff1','#259403'], tau=2*Math.PI;
   let rtl=false,identity='e';
   const xy=(r,t)=>[r*Math.cos(t),r*Math.sin(t)];
@@ -1384,6 +1537,7 @@ const Diagram=(()=>{
   // Independent generators of coprime orders. Only the placement changes.
   function layouts(G){
     const P=G.nodes,N=P.length;
+    if(G.sites&&G.shape==='octahedral')return ['Octagon','Hexagon','Square','3D'];
     if(!G.full||G.xy||G.rank===3||![6,12].includes(N))return [];
     const n=orbit(P,1).length,m=orbit(P,2).length;
     if(n*m!==N||Math.min(n,m)<2||P[P[0].next[1]].next[2]!==P[P[0].next[2]].next[1])return [];
@@ -1536,11 +1690,29 @@ const Diagram=(()=>{
         p.tree=true;
       }
     }
+    // Consecutive colors bound regular 2m-gons. Reflect the three
+    // incident directions across each traversed edge. This is exact on
+    // the honeycomb and gives a planar starting point for open faces.
+    function mirrors(){
+      const angles=G.periods.map(m=>m?Math.PI*(1-1/m):0);
+      const gap=(tau-angles.reduce((a,b)=>a+b))/Math.max(1,angles.filter(x=>!x).length);
+      const rays=[0,angles[0]||gap,(angles[0]||gap)+(angles[1]||gap)];
+      for(const [i,p] of P.entries()){
+        let x=0,y=0,turn=0,sign=1;
+        for(const c of p.local){
+          const a=sign*rays[Math.abs(c)-1];
+          x+=92*Math.cos(turn+a);y+=92*Math.sin(turn+a);
+          turn+=2*a+Math.PI;sign=-sign;
+        }
+        put(i,x,y,21);
+        p.rays=rays.map(a=>turn+sign*a);
+      }
+    }
     function spread(){
       // A bounded relaxation for irregular neighborhoods. Begin in a
       // deterministic breadth-first layout with the two signed axes.
       const count=Math.min(160,Math.ceil(2400000/(N*N)));
-      tree();
+      if(G.periods)mirrors();else tree();
       for(const [i,p] of P.entries()){
         p.tree=false;p.r=N>200?5:N>85?10:p.local.length>2?12:19;
         p.x+=Math.cos(i*4.2)*.1;p.y+=Math.sin(i*4.2)*.1;
@@ -1563,13 +1735,18 @@ const Diagram=(()=>{
         }
       }
     }
-    if(G.xy){
+    if(G.sites){
+      G.xy=triples.project(G);
+      const r={cube:24,nauru:28,permutahedron:32,octahedral:G.depth?20:27}[G.shape];
+      G.xy.forEach(([x,y],i)=>put(i,x,y,r));
+    }else if(G.xy){
       G.xy.forEach(([x,y],i)=>put(i,x,y,N===20?14:N===12?17:22));
     }else if(G.rank===3){
       if(full){
         if(N<=2)finite();
         else ring(P.map((_,i)=>i),174,24,-Math.PI/2);
-      }else if(G.kind==='tree3'){
+      }else if(G.periods?.every(m=>m===3))mirrors();
+      else if(G.kind==='tree3'){
         put(0,0,0,23);
         function branch(i,theta,angle,depth){
           const children=[...new Set(Object.values(P[i].next))].filter(j=>P[j].local.length===depth);
@@ -1596,6 +1773,7 @@ const Diagram=(()=>{
       P.forEach((p,i)=>put(i,p.local.reduce((x,c)=>x+(Math.abs(c)===1?c:0),0)*104,
         p.local.reduce((x,c)=>x+(Math.abs(c)===2?-c/2:0),0)*90,21));
     }else spread();
+    if(G.depth)return {x:0,y:0,width:1010,height:1010};
     for(const [i,p] of P.entries()){
       for(let j=0;j<i;j++){
         const q=P[j],d=dist(p,q);
@@ -1691,7 +1869,7 @@ const Diagram=(()=>{
     }
     // One apparent dot size per thumbnail. Keep even the crowded inner
     // cycle clear, with a little over six pixels per dot at card size.
-    if(mini&&G.full&&!G.xy&&P.length>=12){
+    if(mini&&G.full&&(!G.xy||G.sites)&&P.length>=12){
       const r=Math.min(box.height*.032,...P.map(p=>p.r));
       P.forEach(p=>p.r=r);
     }
@@ -1735,7 +1913,8 @@ const Diagram=(()=>{
         extraX=Math.max(extraX,Math.max(Math.abs(p.x-box.x),Math.abs(q.x-box.x))+Math.abs(dy*bend/d)*.6+14-box.width/2);
         extraY=Math.max(extraY,Math.max(Math.abs(p.y-box.y),Math.abs(q.y-box.y))+Math.abs(dx*bend/d)*.6+14-box.height/2);
       }
-      return '<g data-edge="'+i+','+j+','+c+'">'+line(p,q,c,two,bend,false,mini||aligned?tip:0,mini)+'</g>';
+      const rear=G.depth&&G.depth[i]+G.depth[j]<0?' class="rear"':'';
+      return '<g data-edge="'+i+','+j+','+c+'"'+rear+'>'+line(p,q,c,two,bend,false,mini||aligned?tip:0,mini)+'</g>';
     }).join('');
     box.width+=2*extraX;box.height+=2*extraY;
     const ends=missing.map(({i,c})=>{
@@ -1744,6 +1923,7 @@ const Diagram=(()=>{
       const others=missing.filter(e=>e.i===i&&!(e.c<0&&P[0].next[-e.c]===P[0].next[e.c]));
       const idx=others.findIndex(e=>e.c===c);
       let t=(p.ray??Math.atan2(p.y-box.y,p.x-box.x))+(idx-(others.length-1)/2)*.85;
+      if(p.rays)t=p.rays[g-1];
       if(p.tree||G.kind==='abelian'&&P[0].next[1]!==0&&P[0].next[2]!==0)t=-Algebra.dirs.indexOf(c)*tau/4;
       const h=p.r+(p.tree?[0,0,35,20,9,5][G.radius]:p.ray!==undefined?10:32),q={x:p.x+h*Math.cos(t),y:p.y+h*Math.sin(t),r:0};
       return '<g data-tail="'+i+'">'+line(c>0?p:q,c>0?q:p,g,two,0,true)+'</g>';
@@ -1760,10 +1940,13 @@ const Diagram=(()=>{
       const text=labels&&p.r>=4?'<text class="'+(p.r<8||size<5?'fine':'')+'" text-anchor="middle" y="'+rnd(size*.32)+'" font-size="'+rnd(size)+'" fill="'+ink+'">'+label+'</text>':'';
       const fill=image?.fill||(home?'#fff1b2':here?'#b5f1dc':'#dfe1e3');
       const dot='<circle r="'+p.r+'" stroke-width="'+Math.min(home||here?3.3:1.8,p.r*.36)+'" stroke="'+(home?'#edb20f':here?'#00776a':'#21404c')+'" fill="'+fill+'"/>';
-      return '<g class="vertex" data-index="'+i+'"'+attr+' transform="translate('+rnd(p.x)+' '+rnd(p.y)+')"><title>'+title+'</title>'+
+      const rear=G.depth&&G.depth[i]<0&&!here?' rear':'';
+      return '<g class="vertex'+rear+'" data-index="'+i+'"'+attr+' transform="translate('+rnd(p.x)+' '+rnd(p.y)+')"><title>'+title+'</title>'+
         (here?'<circle r="'+(p.r+5)+'" fill="none" stroke="#007a68" stroke-width="2.4"/>':'')+dot+text+'</g>';
-    }).join('');
-    return {box,html:'<g class="edges">'+arcs+ends+'</g><g class="vertices">'+dots+'</g>'};
+    });
+    const order=P.map((_,i)=>i);
+    if(G.depth)order.sort((i,j)=>G.depth[i]-G.depth[j]);
+    return {box,html:'<g class="edges">'+arcs+ends+'</g><g class="vertices">'+order.map(i=>dots[i]).join('')+'</g>'};
   }
   return {setIdentity(value){identity=value},setDirection(value){rtl=value},vertexLabel,preview,draw,layout,layouts,line,loop};
 })();
@@ -1772,7 +1955,7 @@ if(typeof module!=='undefined')module.exports=Diagram;
 </script>
 <script>
 // Each item gives a marked presentation. Different choices for one
-// abstract group may use different generating pairs and Cayley graphs.
+// abstract group may use different generating sets and Cayley graphs.
 function sequences(catalog){
   const groups=[];
   for(const t of catalog.library){
@@ -1835,6 +2018,25 @@ function sequences(catalog){
     for(const version of t.versions||[])add(...version);
     groups.push({...t,options});
   }
+  // Keep triples in the guided player. The two-generator target and
+  // Free play libraries stay independent of these marked presentations.
+  const cube={id:'c2x3',key:'C2x3',name:'C₂³',order:8,identity:'1',options:[]};
+  groups.push(cube);
+  function triple(id,shape,label,letters,rules,hint){
+    const g=groups.find(t=>t.id===id);
+    const entry={id:id+'/'+g.options.length,groupId:id,title:g.name,order:g.order,
+      shape,label,names:[...letters],rules:rules.split(','),hint};
+    if(!g.options.length)Object.assign(g,{shape,names:entry.names,rules:entry.rules});
+    g.options.push(entry);
+  }
+  triple('c2x3','cube','Cube','abc','a2,b2,c2,ab=ba,ac=ca,bc=cb',
+    'Each color toggles one coordinate. Which faces close when you make two generators commute?');
+  triple('s4','permutahedron','Permutahedron','abc','a2,b2,c2,(ab)3,(bc)3,(ac)2',
+    'Use adjacent swaps a = (34), b = (23), c = (12). Which two colors trace the square faces?');
+  triple('s4','nauru','Nauru graph','abc','a2,b2,c2,(ab)3,(bc)3,(ac)3,(abac)2',
+    'Use a = (14), b = (13), c = (12). Leave the last relation until the end. Are the three hexagon relations enough?');
+  triple('s4xc2','octahedral','Truncated cuboctahedron','stu','s2,t2,u2,(st)4,(tu)3,(su)2',
+    'Three mirrors generate all the symmetries of a cube. Which pairs trace squares, hexagons and octagons?');
   return groups;
 }
 if(typeof module!=='undefined')module.exports=sequences;
@@ -1883,7 +2085,9 @@ const Motion=(()=>{
     const layer=element('g',svg);layer.classList.add('morph');
     const edges=element('g',layer),points=element('g',layer);
     const temp=document.createElementNS(svg.namespaceURI,'svg');temp.innerHTML=prior.html;
-    const prev=[...temp.querySelectorAll('.vertex')],next=[...svg.querySelectorAll('.vertices .vertex')];
+    // A rotating solid paints rear vertices first, independently of word order.
+    const indexed=root=>[...root.querySelectorAll('.vertices .vertex')].sort((a,b)=>a.dataset.index-b.dataset.index);
+    const prev=indexed(temp),next=indexed(svg);
     const tracks=[];
     function track(el,p,q,base,enter,exit){
       const node=el.cloneNode(true);
@@ -2044,7 +2248,13 @@ if(typeof module!=='undefined')module.exports=Projection;
   const direction=()=>rtl?'right to left':'left to right';
   let identity='e';
   const fmt=(w,pair=names,unit=identity)=>w.length===0?unit:A.format(rtl&&!w.big?w.slice().reverse():w,pair);
-  const eq=(r,pair=names,unit=identity)=>fmt(r.l,pair,unit)+' = '+fmt(r.r,pair,unit);
+  function eq(r,pair=names,unit=identity){
+    // Retain the face periods in the printed mirror presentations.
+    const left=fmt(r.l,pair,unit);
+    const word=pair.length===3&&left.length<=8?left.replace(/^([a-z]{2,4}?)\1+$/, (s,base)=>
+      '('+base+')'+'⁰¹²³⁴'[s.length/base.length]):left;
+    return word+' = '+fmt(r.r,pair,unit);
+  }
   const actionText=a=>typeof a==='string'?a:a.label+eq(a.row);
   const note=()=>rtl?'<p><b>Notation</b> The written explanation below reads products from left to right.</p>':'';
   const alternatePrompts={
@@ -2093,12 +2303,18 @@ if(typeof module!=='undefined')module.exports=Projection;
     const {box:b,html}=Diagram.preview(G,pair);
     return '<svg viewBox="'+[b.x-b.width/2,b.y-b.height/2,b.width,b.height].join(' ')+'" aria-hidden="true">'+html+'</svg>';
   };
+  function preview(t){
+    const G=A.graph(A.target(t));
+    if(t.shape)Triples.mark(G,t);
+    return thumb(G,t.names);
+  }
+  const choicesFor=t=>t.options.length+(t.options.length===1?' choice':' choices');
   function groupCard(t){
-    return btn('choose-series',thumb(A.graph(A.target(t)),t.names)+'<b>'+t.name+'</b><small>Order '+t.order+' · '+t.options.length+' choices</small>','group-choice','data-key="'+t.id+'"');
+    return btn('choose-series',preview(t)+'<b>'+t.name+'</b><small>Order '+t.order+' · '+choicesFor(t)+'</small>','group-choice','data-key="'+t.id+'"');
   }
   function landing(){
     if($('#landing').childElementCount)return;
-    const mini=id=>{const t=C.targets.find(t=>t.id===id);return thumb(A.graph(A.target(t)),t.names)};
+    const mini=id=>{const t=C.targets.find(t=>t.id===id);return preview(t)};
     const action=(key,title,copy,art)=>{
       const inside=art+'<span><b>'+title+'</b><small>'+copy+'</small></span><span aria-hidden="true">→</span>';
       return key==='free'?'<a class="launch" href="#free">'+inside+'</a>':btn(key,inside,'launch');
@@ -2121,17 +2337,27 @@ if(typeof module!=='undefined')module.exports=Projection;
   }
   function groups(){
     const sorted=directory.slice().sort((a,b)=>a.order-b.order);
-    modal('Choose a group','<div class="group-search"><input type="search" id="find-group" aria-label="Find a group" placeholder="Search by name or order"><span id="matches"></span></div><div class="all-groups">'+sorted.map(groupCard).join('')+'</div>',true);
+    const triples=sorted.flatMap(t=>t.options.filter(s=>s.shape));
+    const examples=triples.map(s=>'<a class="group-choice" href="#player/'+s.id+'">'+preview(s)+
+      '<b>'+s.title+'</b><small>'+s.label+'</small></a>').join('');
+    modal('Choose a group','<div class="group-search"><input type="search" id="find-group" aria-label="Find a group" placeholder="Search by name, order or graph"><span id="matches"></span></div>'+
+      '<section id="triples"><h3>Three generators</h3><div>'+examples+'</div></section>'+
+      '<div class="all-groups">'+sorted.map(groupCard).join('')+'</div>',true);
     const field=$('#find-group'),cards=all('.all-groups .group-choice');
     const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/[×⋊]/g,'x').replace(/[^a-z0-9]/g,'');
     field.oninput=()=>{
       const q=normalize(field.value);
       let count=0;
       sorted.forEach((t,i)=>{
-        const aliases={s4:'truncated cube truncated octahedron rhombicuboctahedron',a4:'truncated tetrahedron cuboctahedron',dic6xc2:'Dic6xC2',dic8:'Q16',q32:'Dic16',d3:'S3',sl23:'SL2Z3 binary tetrahedral'};
-        const ok=!q||(+q===t.order)||(!/^\d+$/.test(q)&&[t.name,t.key,aliases[t.id]].some(x=>x&&normalize(x).includes(q)));
+        const aliases={c2x3:'C2xC2xC2',s4:'truncated cube truncated octahedron rhombicuboctahedron',a4:'truncated tetrahedron cuboctahedron',dic6xc2:'Dic6xC2',dic8:'Q16',q32:'Dic16',d3:'S3',sl23:'SL2Z3 binary tetrahedral'};
+        const ok=!q||(+q===t.order)||(!/^\d+$/.test(q)&&[t.name,t.key,aliases[t.id],...t.options.filter(s=>s.shape).map(s=>s.label)].some(x=>x&&normalize(x).includes(q)));
         cards[i].hidden=!ok;if(ok)count++;
       });
+      all('#triples a').forEach((a,i)=>{
+        const s=triples[i];
+        a.hidden=!!q&&+q!==s.order&&(!/[a-z]/.test(q)||![s.title,s.groupId,s.label].some(x=>normalize(x).includes(q)));
+      });
+      $('#triples').hidden=!$('#triples a:not([hidden])');
       $('#matches').textContent=count+' '+(count===1?'group':'groups');
     };
     field.oninput();field.focus();
@@ -2140,10 +2366,10 @@ if(typeof module!=='undefined')module.exports=Projection;
   function chooseSeries(t){
     const choices=t.options.map((s,i)=>{
       const rels=s.rules.flatMap(r=>A.parse(r,s.names)).map(r=>eq(r,s.names,t.identity));
-      const art=['s4','a4','a5','sl23'].includes(t.id)?thumb(A.graph(A.target(s)),s.names):'<span class="num">'+(i+1)+'</span>';
+      const art=s.shape||['s4','a4','a5','sl23'].includes(t.id)?preview(s):'<span class="num">'+(i+1)+'</span>';
       return '<a href="#player/'+s.id+'" class="sequence-choice">'+art+'<span><b>'+s.label+'</b>'+math('⟨'+s.names.join(', ')+' | '+rels.join(', ')+'⟩')+'</span><span>→</span></a>';
     }).join('');
-    modal(t.name+' · Choose a presentation','<div class="picker-header">'+thumb(A.graph(A.target(t)),t.names)+'<span>Order '+t.order+' · '+t.options.length+' presentations<br>'+btn('groups','Change group','link')+'</span></div>'+choices);
+    modal(t.name+' · Choose a presentation','<div class="picker-header">'+preview(t)+'<span>Order '+t.order+' · '+choicesFor(t)+'<br>'+btn('groups','Change group','link')+'</span></div>'+choices);
   }
   function pauseSequence(){
     clearTimeout(autoTimer);playing=false;
@@ -2182,7 +2408,7 @@ if(typeof module!=='undefined')module.exports=Projection;
   }
   function renderSequence(){
     const manual=playMode==='manual',t=groupFor(activity.groupId);
-    $('#choices').innerHTML='<p class="minor">Presentation · '+t.options.length+' choices</p>'+
+    $('#choices').innerHTML='<p class="minor">Presentation · '+choicesFor(t)+'</p>'+
       btn('choose-series',activity.label+icon('down'),'version','data-key="'+t.id+'"');
     $('#rules').innerHTML='<div class="row minor"><span>Relation order</span><span>Step '+at+' of '+rows.length+'</span></div>'+
       rows.map((r,i)=>'<div class="seq-row '+(i<at?'applied':i===at?'upcoming':'')+'" data-pos="'+i+'" draggable="'+(i>=at&&!playing)+'">'+
@@ -2320,12 +2546,12 @@ if(typeof module!=='undefined')module.exports=Projection;
     initial=activity&&mode!=='build'?activity.rules.flatMap(x=>A.parse(x,names)).map(r=>({...r,off:['collapse','mystery','regular','player'].includes(mode)})):[];
     if(mode==='regular')start=Studies.analyze(item,initial[inspectRow]).pass[0];
     ({log,at}=memory.get(id)||{log:[],at:-1});
-    radius=names.length===3?2:3;walk=[];targetWalk=[];model=null;replay=null;
+    radius=mode==='player'&&activity.shape?null:names.length===3?2:3;walk=[];targetWalk=[];model=null;replay=null;
     all('nav button').forEach(b=>b.classList.toggle('active',b.dataset.action===(goal?'challenges':mode==='player'?'groups':item?'explore':'free')));
     $('#activity').hidden=!item;
     if(item){
       const title=mode==='player'?'Present '+item.title+' · order '+item.order:mode==='build'?'Build '+goal.name:item.title;
-      const prompt=mode==='player'?'Drag the remaining relations or use the arrows to reorder them. Choose Manual or Animate.':mode==='build'?'Find a minimal presentation for this '+goal.order+'-vertex graph. Can you do it with fewer relations?':
+      const prompt=mode==='player'?item.hint||'Drag the remaining relations or use the arrows to reorder them. Choose Manual or Animate.':mode==='build'?'Find a minimal presentation for this '+goal.order+'-vertex graph. Can you do it with fewer relations?':
         mode==='trim'?'Switch off relations while keeping '+goal.name+' of order '+goal.order+'. Stop when every remaining relation is essential.':promptFor(item);
       $('#activity').innerHTML='<div class="row"><div><h2>'+title+'</h2><p>'+prompt+'</p></div>'+btn(mode==='player'?'groups':kind,(mode==='player'?'Change group':goal?'Change challenge':'Change example')+icon('down',16))+'</div>';
     }
@@ -2434,9 +2660,15 @@ if(typeof module!=='undefined')module.exports=Projection;
       renderEditor();history();
     }
     const pending=log.flatMap((entry,i)=>i!==at&&!entry.summary?[{i,rows:entry.rows}]:[]).slice(-16);
-    background({rows,names,walk,radius,old:prev,library:C.library,goal,checks:!refresh,pending},m=>{
+    // A radius-two ball cannot yet show a hexagon or octagon closing.
+    let depth=radius;
+    if(mode==='player'&&activity.shape&&depth===null){
+      depth=active(rows).length<=3?2:['octahedral','nauru'].includes(activity.shape)?4:3;
+    }
+    background({rows,names,walk,radius:depth,old:prev,library:C.library,goal,checks:!refresh,pending},m=>{
       busy=false;
       if(refresh&&model)m.tests=model.tests;
+      if(mode==='player'&&Triples.mark(m.graph,activity))m.name=activity.title;
       model=m;
       log[at].summary={name:m.name,size:m.size,reason:m.reason};
       for(const {i,summary} of m.previous)log[i].summary=summary;
@@ -2482,7 +2714,7 @@ if(typeof module!=='undefined')module.exports=Projection;
     const count=active(rows).length;
     const minimal=!!count&&tests.length===count&&tests.every(t=>t.status==='Needed');
     const finite=size!==null&&size!==Infinity;
-    const title=name==='F₂'?'Free group F₂':name==='{e}'?'Trivial group {e}':name||(!finite?size===Infinity?'Infinite group':'Partial graph':'Finite group');
+    const title=['F₂','F₃'].includes(name)?'Free group '+name:name==='{e}'?'Trivial group {e}':name||(!finite?size===Infinity?'Infinite group':'Partial graph':'Finite group');
     $('#group').innerHTML='<b>'+title.replace(/∗\[([^\]]+)\]/,'∗<sub>$1</sub>')+'</b><small>Order '+(size===null?'unknown':'= '+order(size))+'</small>';
     $('#why').textContent=(rtl&&reason.startsWith('Substitute ')?'Left-to-right notation. ':'')+reason;
     let msg='',good=false;
@@ -2494,7 +2726,11 @@ if(typeof module!=='undefined')module.exports=Projection;
       good=size===activity.order;
       if(good&&activity.id==='dic6/4'){
         msg='Minimal, but not minimum. Without the order-six relation, the group is C₃ ⋊ C₈ of order 24. Dropping either other relation gives an infinite group. Compare “Two relations”.';
+      }else if(good&&activity.shape==='octahedral'){
+        msg='Complete · S₄ × C₂ of order 48. Choose 3D under Layout, then drag the solid to rotate it.';
       }else if(good)msg='Complete · '+activity.title+' of order '+order(size)+'. Try a different order or another presentation.';
+    }else if(mode==='player'&&activity.shape&&model.graph.sites){
+      msg='Already '+activity.title+' of order '+order(size)+'. Which relations can you now leave out?';good=true;
     }else if(mode==='mystery'&&count===rows.length){
       msg='You found '+activity.answer+'. Open the explanation to see why.';good=true;
     }else if(mode==='collapse'&&size===1){
@@ -2560,6 +2796,7 @@ if(typeof module!=='undefined')module.exports=Projection;
   colorGroup.innerHTML=C.library.map(t=>'<option value="'+t.id+'">'+t.name+(t.variant?' · '+t.variant:'')+'</option>').join('');
   function resetColors(){
     quotient=null;pinned=null;layoutStyle='';
+    $('#rotation').hidden=true;$('#yaw').value=22;$('#pitch').value=16;
     $('#layout-option').hidden=true;
     $('#color-option').hidden=mode==='regular';
     $('#color-panel').hidden=true;
@@ -2616,6 +2853,7 @@ if(typeof module!=='undefined')module.exports=Projection;
     const paint=nodeColors();
     function figure(G,title,isGoal){
       G.paint=paint;G.style=layoutStyle;
+      if(G.sites){G.yaw=+$('#yaw').value;G.pitch=+$('#pitch').value}
       const {box:b,html}=Diagram.draw(G,names,labels);
       plots.push({b,G,isGoal});
       return '<figure>'+(view==='both'?'<figcaption>'+title+'</figcaption>':'')+
@@ -2630,19 +2868,20 @@ if(typeof module!=='undefined')module.exports=Projection;
       if(plots[i].isGoal)for(const v of bad)svg.querySelector('[data-index="'+v+'"]')?.classList.add('error');
     });
     offerLayouts();applyView();
+    $('#rotation').hidden=!model.graph.depth;
     const targetOnly=view==='target',G=plots[0].G;
     $('#radius').hidden=targetOnly||mine.full;
     $('#depth').textContent='Radius '+mine.radius;
     $('[data-action=less]').disabled=mine.radius<=2;
-    $('[data-action=more]').disabled=mine.radius>=(mine.exact?5:3);
+    $('[data-action=more]').disabled=mine.radius>=mine.maxRadius;
     $('#replay').hidden=!replay||targetOnly;
     const detail=G.full?G.nodes.length+(G.nodes.length===1?' vertex':' vertices')+' · Complete graph':
       G.nodes.length+' visible vertices · '+(G.exact?'Dashed edges continue beyond this view':'Partial graph, more vertices may merge');
-    $('#caption').textContent=detail+(G.edges.some(e=>e.two)?' · Lines without arrows go both ways':'');
+    $('#caption').textContent=mine.depth?'Drag to rotate · 12 squares, 8 hexagons, 6 octagons':detail+(G.edges.some(e=>e.two)?' · Lines without arrows go both ways':'');
     const w=targetOnly?targetWalk:walk;
     const here=G.nodes[G.here];
     const word=fmt(w),short=here?Diagram.vertexLabel(here,names,G.here===G.home):word;
-    $('#walk').innerHTML='<h3>'+(targetOnly?'Walk target':'Walk')+'</h3><div class="walk-keys">'+[1,-1,2,-2].map(c=>btn('step',math(fmt([c])),Math.abs(c)===1?'red':'blue','data-index="'+c+'"')).join('')+
+    $('#walk').innerHTML='<h3>'+(targetOnly?'Walk target':'Walk')+'</h3><div class="walk-keys">'+names.flatMap((_,i)=>[i+1,-i-1]).map(c=>btn('step',math(fmt([c])),['red','blue','green'][Math.abs(c)-1],'data-index="'+c+'"')).join('')+
       ic('back','back','Undo last move',w.length?'':'disabled')+btn('home','Reset walk','',w.length?'':'disabled')+'</div>'+
       '<div class="path">'+(w.length?'Path '+math(word)+(word!==short?' = '+math(short):''):'Start at '+math(short)+' or select a vertex')+'</div>'+
       (w.length&&!$('#entry').hidden&&(!goal||targetOnly&&word!==short)?btn('capture',goal?'Use relation':'Close this path','tint'):'');
@@ -2778,7 +3017,7 @@ if(typeof module!=='undefined')module.exports=Projection;
     const route=new Map([[G.here,[]]]);
     for(const [v,word] of route){
       if(v===i)return word;
-      for(const c of A.dirs){
+      for(const c of G.rank===3?[1,2,3,-1,-2,-3]:A.dirs){
         const q=G.nodes[v].next[c];
         if(q!==undefined&&!route.has(q))route.set(q,word.concat(c));
       }
@@ -2798,11 +3037,21 @@ if(typeof module!=='undefined')module.exports=Projection;
     $('#expanded-player').hidden=!on||mode!=='player';
   }
   function changeZoom(f){zoom=Math.max(.32,Math.min(10,zoom*f));applyView()}
+  // Redraw inside the same SVG so the pointer stays captured while rotating.
+  function rotate(){
+    const plot=plots[0];
+    if(!plot?.G.depth)return;
+    const {G,svg}=plot;
+    G.yaw=+$('#yaw').value;G.pitch=+$('#pitch').value;
+    svg.innerHTML=Diagram.draw(G,names,labels).html;
+    trace(svg,G,walk);
+  }
+  $('#rotation').addEventListener('input',rotate);
   $('#plot').addEventListener('pointerdown',e=>{
     const svg=e.target.closest('svg');if(!svg||e.button!==0)return;
     const plot=plots.find(p=>p.svg===svg);
     const v=e.target.closest('[data-index]');
-    drag={plot,v,x:e.clientX,y:e.clientY,start:pan,ptr:e.pointerId,moved:false};
+    drag={plot,v,x:e.clientX,y:e.clientY,start:pan,yaw:plot.G.yaw,pitch:plot.G.pitch,ptr:e.pointerId,moved:false};
     svg.setPointerCapture(e.pointerId);
   });
   $('#plot').addEventListener('pointermove',e=>{
@@ -2810,6 +3059,11 @@ if(typeof module!=='undefined')module.exports=Projection;
     const x=e.clientX-drag.x,y=e.clientY-drag.y;
     if(Math.hypot(x,y)<4&&!drag.moved)return;
     drag.moved=true;
+    if(drag.plot.G.depth){
+      $('#yaw').value=((drag.yaw-x*.5+180)%360+360)%360-180;
+      $('#pitch').value=drag.pitch+y*.5;
+      rotate();return;
+    }
     const {b,svg}=drag.plot,s=svg.getScreenCTM().a;
     pan=[drag.start[0]-x/s/b.width,drag.start[1]-y/s/b.height];applyView();
   });
@@ -2936,6 +3190,7 @@ if(typeof module!=='undefined')module.exports=Projection;
       case 'replay':play();break;
       case 'in':changeZoom(1.28);break;
       case 'out':changeZoom(1/1.28);break;
+      case 'reset-angle':$('#yaw').value=22;$('#pitch').value=16;rotate();break;
       case 'fit':zoom=1;pan=[0,0];applyView();break;
       case 'more':case 'less':
         if(!busy){radius=model.graph.radius+(x==='more'?1:-1);solve(false,true)}break;

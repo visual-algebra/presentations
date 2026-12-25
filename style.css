@@ -406,3 +406,21 @@ dialog .heading .tools{margin-left:auto}
 .all-groups .group-choice b{font-size:17px}
 @media(max-width:540px){.sequence-choice svg{width:58px;height:60px}.all-groups .group-choice b{font-size:14px}}
 .morph text.fine{visibility:hidden}.detail .morph text.fine{visibility:visible}
+
+/* Three-generator presentations */
+#triples{margin-bottom:15px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+#triples h3{margin:0 0 9px}
+#triples>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#triples a{text-align:center;text-decoration:none}
+#triples a:focus-visible{outline:2px solid var(--dark)}
+.walk-keys button.green{color:#257314;background:#f2fcef;border-color:#c7e6bc}
+#rotation{display:flex;align-items:center;flex-wrap:wrap;gap:7px 14px;padding:0 var(--pad) 10px;font-size:13px;color:var(--muted)}
+#rotation label{display:flex;align-items:center;gap:5px}
+#rotation input{width:clamp(80px,10vw,135px);accent-color:var(--dark)}
+#rotation button{font-size:12px;padding:4px 7px}
+#plot .rear{opacity:.35}
+#plot .rear:hover,#plot .rear.traced{opacity:1}
+@media(max-width:600px){
+ #triples>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #legend{gap:5px}#legend svg{width:15px}
+}

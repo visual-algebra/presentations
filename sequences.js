@@ -1,5 +1,5 @@
 // Each item gives a marked presentation. Different choices for one
-// abstract group may use different generating pairs and Cayley graphs.
+// abstract group may use different generating sets and Cayley graphs.
 function sequences(catalog){
   const groups=[];
   for(const t of catalog.library){
@@ -62,6 +62,25 @@ function sequences(catalog){
     for(const version of t.versions||[])add(...version);
     groups.push({...t,options});
   }
+  // Keep triples in the guided player. The two-generator target and
+  // Free play libraries stay independent of these marked presentations.
+  const cube={id:'c2x3',key:'C2x3',name:'C₂³',order:8,identity:'1',options:[]};
+  groups.push(cube);
+  function triple(id,shape,label,letters,rules,hint){
+    const g=groups.find(t=>t.id===id);
+    const entry={id:id+'/'+g.options.length,groupId:id,title:g.name,order:g.order,
+      shape,label,names:[...letters],rules:rules.split(','),hint};
+    if(!g.options.length)Object.assign(g,{shape,names:entry.names,rules:entry.rules});
+    g.options.push(entry);
+  }
+  triple('c2x3','cube','Cube','abc','a2,b2,c2,ab=ba,ac=ca,bc=cb',
+    'Each color toggles one coordinate. Which faces close when you make two generators commute?');
+  triple('s4','permutahedron','Permutahedron','abc','a2,b2,c2,(ab)3,(bc)3,(ac)2',
+    'Use adjacent swaps a = (34), b = (23), c = (12). Which two colors trace the square faces?');
+  triple('s4','nauru','Nauru graph','abc','a2,b2,c2,(ab)3,(bc)3,(ac)3,(abac)2',
+    'Use a = (14), b = (13), c = (12). Leave the last relation until the end. Are the three hexagon relations enough?');
+  triple('s4xc2','octahedral','Truncated cuboctahedron','stu','s2,t2,u2,(st)4,(tu)3,(su)2',
+    'Three mirrors generate all the symmetries of a cube. Which pairs trace squares, hexagons and octagons?');
   return groups;
 }
 if(typeof module!=='undefined')module.exports=sequences;

@@ -1,5 +1,6 @@
 // Layout is separate from the algebra. Coordinates never determine equality.
 const Diagram=(()=>{
+  const triples=typeof module==='undefined'?Triples:require('./triples');
   const colors=['','#df2621','#163ff1','#259403'], tau=2*Math.PI;
   let rtl=false,identity='e';
   const xy=(r,t)=>[r*Math.cos(t),r*Math.sin(t)];
@@ -11,6 +12,7 @@ const Diagram=(()=>{
   // Independent generators of coprime orders. Only the placement changes.
   function layouts(G){
     const P=G.nodes,N=P.length;
+    if(G.sites&&G.shape==='octahedral')return ['Octagon','Hexagon','Square','3D'];
     if(!G.full||G.xy||G.rank===3||![6,12].includes(N))return [];
     const n=orbit(P,1).length,m=orbit(P,2).length;
     if(n*m!==N||Math.min(n,m)<2||P[P[0].next[1]].next[2]!==P[P[0].next[2]].next[1])return [];
@@ -163,11 +165,29 @@ const Diagram=(()=>{
         p.tree=true;
       }
     }
+    // Consecutive colors bound regular 2m-gons. Reflect the three
+    // incident directions across each traversed edge. This is exact on
+    // the honeycomb and gives a planar starting point for open faces.
+    function mirrors(){
+      const angles=G.periods.map(m=>m?Math.PI*(1-1/m):0);
+      const gap=(tau-angles.reduce((a,b)=>a+b))/Math.max(1,angles.filter(x=>!x).length);
+      const rays=[0,angles[0]||gap,(angles[0]||gap)+(angles[1]||gap)];
+      for(const [i,p] of P.entries()){
+        let x=0,y=0,turn=0,sign=1;
+        for(const c of p.local){
+          const a=sign*rays[Math.abs(c)-1];
+          x+=92*Math.cos(turn+a);y+=92*Math.sin(turn+a);
+          turn+=2*a+Math.PI;sign=-sign;
+        }
+        put(i,x,y,21);
+        p.rays=rays.map(a=>turn+sign*a);
+      }
+    }
     function spread(){
       // A bounded relaxation for irregular neighborhoods. Begin in a
       // deterministic breadth-first layout with the two signed axes.
       const count=Math.min(160,Math.ceil(2400000/(N*N)));
-      tree();
+      if(G.periods)mirrors();else tree();
       for(const [i,p] of P.entries()){
         p.tree=false;p.r=N>200?5:N>85?10:p.local.length>2?12:19;
         p.x+=Math.cos(i*4.2)*.1;p.y+=Math.sin(i*4.2)*.1;
@@ -190,13 +210,18 @@ const Diagram=(()=>{
         }
       }
     }
-    if(G.xy){
+    if(G.sites){
+      G.xy=triples.project(G);
+      const r={cube:24,nauru:28,permutahedron:32,octahedral:G.depth?20:27}[G.shape];
+      G.xy.forEach(([x,y],i)=>put(i,x,y,r));
+    }else if(G.xy){
       G.xy.forEach(([x,y],i)=>put(i,x,y,N===20?14:N===12?17:22));
     }else if(G.rank===3){
       if(full){
         if(N<=2)finite();
         else ring(P.map((_,i)=>i),174,24,-Math.PI/2);
-      }else if(G.kind==='tree3'){
+      }else if(G.periods?.every(m=>m===3))mirrors();
+      else if(G.kind==='tree3'){
         put(0,0,0,23);
         function branch(i,theta,angle,depth){
           const children=[...new Set(Object.values(P[i].next))].filter(j=>P[j].local.length===depth);
@@ -223,6 +248,7 @@ const Diagram=(()=>{
       P.forEach((p,i)=>put(i,p.local.reduce((x,c)=>x+(Math.abs(c)===1?c:0),0)*104,
         p.local.reduce((x,c)=>x+(Math.abs(c)===2?-c/2:0),0)*90,21));
     }else spread();
+    if(G.depth)return {x:0,y:0,width:1010,height:1010};
     for(const [i,p] of P.entries()){
       for(let j=0;j<i;j++){
         const q=P[j],d=dist(p,q);
@@ -318,7 +344,7 @@ const Diagram=(()=>{
     }
     // One apparent dot size per thumbnail. Keep even the crowded inner
     // cycle clear, with a little over six pixels per dot at card size.
-    if(mini&&G.full&&!G.xy&&P.length>=12){
+    if(mini&&G.full&&(!G.xy||G.sites)&&P.length>=12){
       const r=Math.min(box.height*.032,...P.map(p=>p.r));
       P.forEach(p=>p.r=r);
     }
@@ -362,7 +388,8 @@ const Diagram=(()=>{
         extraX=Math.max(extraX,Math.max(Math.abs(p.x-box.x),Math.abs(q.x-box.x))+Math.abs(dy*bend/d)*.6+14-box.width/2);
         extraY=Math.max(extraY,Math.max(Math.abs(p.y-box.y),Math.abs(q.y-box.y))+Math.abs(dx*bend/d)*.6+14-box.height/2);
       }
-      return '<g data-edge="'+i+','+j+','+c+'">'+line(p,q,c,two,bend,false,mini||aligned?tip:0,mini)+'</g>';
+      const rear=G.depth&&G.depth[i]+G.depth[j]<0?' class="rear"':'';
+      return '<g data-edge="'+i+','+j+','+c+'"'+rear+'>'+line(p,q,c,two,bend,false,mini||aligned?tip:0,mini)+'</g>';
     }).join('');
     box.width+=2*extraX;box.height+=2*extraY;
     const ends=missing.map(({i,c})=>{
@@ -371,6 +398,7 @@ const Diagram=(()=>{
       const others=missing.filter(e=>e.i===i&&!(e.c<0&&P[0].next[-e.c]===P[0].next[e.c]));
       const idx=others.findIndex(e=>e.c===c);
       let t=(p.ray??Math.atan2(p.y-box.y,p.x-box.x))+(idx-(others.length-1)/2)*.85;
+      if(p.rays)t=p.rays[g-1];
       if(p.tree||G.kind==='abelian'&&P[0].next[1]!==0&&P[0].next[2]!==0)t=-Algebra.dirs.indexOf(c)*tau/4;
       const h=p.r+(p.tree?[0,0,35,20,9,5][G.radius]:p.ray!==undefined?10:32),q={x:p.x+h*Math.cos(t),y:p.y+h*Math.sin(t),r:0};
       return '<g data-tail="'+i+'">'+line(c>0?p:q,c>0?q:p,g,two,0,true)+'</g>';
@@ -387,10 +415,13 @@ const Diagram=(()=>{
       const text=labels&&p.r>=4?'<text class="'+(p.r<8||size<5?'fine':'')+'" text-anchor="middle" y="'+rnd(size*.32)+'" font-size="'+rnd(size)+'" fill="'+ink+'">'+label+'</text>':'';
       const fill=image?.fill||(home?'#fff1b2':here?'#b5f1dc':'#dfe1e3');
       const dot='<circle r="'+p.r+'" stroke-width="'+Math.min(home||here?3.3:1.8,p.r*.36)+'" stroke="'+(home?'#edb20f':here?'#00776a':'#21404c')+'" fill="'+fill+'"/>';
-      return '<g class="vertex" data-index="'+i+'"'+attr+' transform="translate('+rnd(p.x)+' '+rnd(p.y)+')"><title>'+title+'</title>'+
+      const rear=G.depth&&G.depth[i]<0&&!here?' rear':'';
+      return '<g class="vertex'+rear+'" data-index="'+i+'"'+attr+' transform="translate('+rnd(p.x)+' '+rnd(p.y)+')"><title>'+title+'</title>'+
         (here?'<circle r="'+(p.r+5)+'" fill="none" stroke="#007a68" stroke-width="2.4"/>':'')+dot+text+'</g>';
-    }).join('');
-    return {box,html:'<g class="edges">'+arcs+ends+'</g><g class="vertices">'+dots+'</g>'};
+    });
+    const order=P.map((_,i)=>i);
+    if(G.depth)order.sort((i,j)=>G.depth[i]-G.depth[j]);
+    return {box,html:'<g class="edges">'+arcs+ends+'</g><g class="vertices">'+order.map(i=>dots[i]).join('')+'</g>'};
   }
   return {setIdentity(value){identity=value},setDirection(value){rtl=value},vertexLabel,preview,draw,layout,layouts,line,loop};
 })();

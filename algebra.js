@@ -319,7 +319,7 @@ function makeAlgebra(rank=2) {
       }else for(const c of w)v=table[v][c];
       return v;
     };
-    return {table,key,kind:'table',size:table.length,name:table.length===1?'{e}':'',
+    return {rank,table,key,kind:'table',size:table.length,name:table.length===1?'{e}':'',
       reason:'The table closed at '+table.length+' '+(table.length===1?'vertex':'vertices')+'. Every move has an inverse and each relation closes at every vertex. Only forced identifications were used.'};
   }
   function enumerate(rs,limit=2100000){
@@ -374,7 +374,62 @@ function makeAlgebra(rank=2) {
     }
     return '';
   }
-  // Three colors are used only by the two polyhedron activities.
+  // Adding all three involution relations gives a Coxeter quotient
+  // for these pairwise rules. An infinite quotient proves infinitude
+  // even when the player puts the power relations last.
+  function mirrors(rs,names){
+    const pairs=new Map(),squares=new Set();
+    for(const w of rs){
+      if(w.length===2&&w[0]===w[1]){squares.add(Math.abs(w[0]));continue}
+      if(![4,6,8].includes(w.length)||w.some((c,i)=>Math.abs(c)!==Math.abs(w[i%2])))return;
+      const pair=w.slice(0,2).map(Math.abs).sort().join('');
+      if(pair[0]===pair[1]||pairs.has(pair))return;
+      pairs.set(pair,w.length/2);
+    }
+    const edges=['12','23','13'],free=edges.find(k=>!pairs.has(k));
+    const periods=edges.map(k=>pairs.get(k)||0);
+    if(!free&&periods.some(m=>m!==3))return; // finite examples use enumeration
+    const reason=free?'With all three square relations, '+names[free[0]-1]+' and '+names[free[1]-1]+' generate an infinite dihedral subgroup. Their product has infinite order.':
+      'Reflections in the sides of an equilateral triangle satisfy these relations. They generate an infinite tiling of the plane.';
+    if(squares.size<3)return {name:'',kind:'partial',size:Infinity,rs,reason:'Even adding all three square relations leaves an infinite quotient. '+reason};
+    if(!free){
+      // The dual of the triangle tiling is the honeycomb. Every hexagon
+      // boundary is a defining relation, so every closed walk is trivial.
+      // Use exact triangular lattice coordinates in a basis at 60 degrees.
+      const dx=[1,0,-1,-1,0,1],dy=[0,1,1,0,-1,-1];
+      function key(w){
+        let x=0,y=0,turn=0,sign=1;
+        for(const c of w){
+          const a=sign*2*(Math.abs(c)-1),d=mod(turn+a,6);
+          x+=dx[d];y+=dy[d];turn=mod(turn+2*a+3,6);sign=-sign;
+        }
+        return x+','+y;
+      }
+      return {name:'Affine Ã₂',kind:'mirrors',size:Infinity,periods,key,reason};
+    }
+    // Write each other mirror g as (g h) h, where h is common
+    // to the two constrained pairs. Moving h right inverts each factor.
+    // The two rotations have no mixed relation, giving a free product.
+    const h=6-Number(free[0])-Number(free[1]);
+    const period=g=>pairs.get([g,h].sort().join(''))||0;
+    function key(w){
+      const stack=[];
+      let sign=1;
+      for(const c of w){
+        const g=Math.abs(c);
+        if(g!==h){
+          const k=mod(sign+(stack.at(-1)?.[0]===g?stack.pop()[1]:0),period(g));
+          if(k)stack.push([g,k]);
+        }
+        sign=-sign;
+      }
+      return sign+':'+stack.join();
+    }
+    const factors=[...pairs.values()].map(m=>m===2?'V₄':'D'+sub(m));
+    const name=factors.length===1?factors[0]+' ∗ C₂':factors.join(' ∗[C₂] ');
+    return {name,kind:'mirrors',size:Infinity,periods,key,reason};
+  }
+
   // If one generator occurs once, eliminate it and read all moves
   // (including that generator) in the equivalent two-generator model.
   function three(rs,names){
@@ -404,6 +459,11 @@ function makeAlgebra(rank=2) {
     }
     if(rs.length<3)return {name:'',kind:'partial',size:Infinity,rs,
       reason:'Fewer than three equations leave an infinite abelian quotient on three generators.'};
+    const reflection=mirrors(rs,names);
+    if(reflection)return reflection;
+    const missing=[1,2,3].find(g=>rs.every(w=>w.reduce((s,c)=>s+(Math.abs(c)===g?Math.sign(c):0),0)===0));
+    if(missing)return {name:'',kind:'partial',size:Infinity,rs,
+      reason:'The exponent sum of '+names[missing-1]+' vanishes in every relation. Counting this exponent gives a map onto ℤ.'};
     const m=enumerate(rs);
     if(m){
       if(m.size===2)m.name='C₂';
@@ -413,6 +473,7 @@ function makeAlgebra(rank=2) {
   }
   const cache=new Map();
   function solve(rs,names=['a','b']){
+    if(rank===2&&names.length===3)return makeAlgebra(3).solve(rs,names);
     rs=rs.filter(w=>w.big||w.length);
     const id=names.join()+JSON.stringify(rs);
     if(cache.has(id))return cache.get(id);
@@ -424,14 +485,15 @@ function makeAlgebra(rank=2) {
         reason:reason||'The bounded search did not close. The group could be finite or infinite. More vertices may still merge.'};
     }
     if(cache.size>=96)cache.delete(cache.keys().next().value);
-    cache.set(id,M);return M;
+    M.rank=rank;cache.set(id,M);return M;
   }
   // Breadth-first words in the labelled regular action. Finite tables
   // and local balls share the same edge representation.
   function graph(M,radius=3,walk=[],old=[]){
-    if(rank===3)radius=Math.min(3,radius);
+    if(rank===2&&M.rank===3)return makeAlgebra(3).graph(M,radius,walk,old);
+    const maxRadius=M.periods?(M.periods.every(m=>m===3)?5:4):(rank===3||!M.key?3:5);
+    if(rank===3||!M.key)radius=Math.min(maxRadius,radius);
     const exact=!!M.key,full=exact&&M.size<=128;
-    if(!exact)radius=Math.min(radius,3);
     const center=full?[]:walk,key=M.key||partial(M.rs,radius,center);
     const nodes=[],byKey=new Map(),edges=[],missing=[];
     function add(w,local){
@@ -456,11 +518,12 @@ function makeAlgebra(rank=2) {
       if(!two||j>i)edges.push({i,j,c,two});
     }
     const locate=w=>byKey.get(key(w))??-1;
-    return {nodes,edges,missing,rank,full:full||exact&&M.size===nodes.length,exact,kind:M.kind,orders:M.orders,
+    return {nodes,edges,missing,rank,maxRadius,periods:M.periods,full:full||exact&&M.size===nodes.length,exact,kind:M.kind,orders:M.orders,
       radius,home:locate([]),here:locate(walk),map:old.map(locate)};
   }
   function asTable(M){
     if(M.table)return M;
+    if(rank===2&&M.rank===3)return makeAlgebra(3).asTable(M);
     if(!M.key||M.size>128)return;
     return tableModel(graph(M).nodes.map(p=>p.next));
   }
@@ -501,7 +564,7 @@ function makeAlgebra(rank=2) {
     return false;
   }
   function identify(M,library){
-    if(rank===3||M.size===1)return M.name;
+    if(rank===3||M.rank===3||M.size===1)return M.name;
     if(!M.table){
       if(M.kind==='extension'&&M.size<=48&&library.some(t=>t.order===M.size)){
         const table=asTable(M);
