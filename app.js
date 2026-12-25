@@ -316,7 +316,7 @@
       if(u!==v){
         const verts=A.graph(target).nodes;
         view='target';targetWalk=[];bad=[u,v].map(key=>verts.findIndex(p=>target.key(p.w)===key));draw(true);
-        error(eq(r)+' fails in '+goal.name+'. From e the paths end at '+fmt(verts[bad[0]].w)+' and '+fmt(verts[bad[1]].w)+'. Your presentation is unchanged.');
+        error(eq(r)+' fails in '+goal.name+'. From the identity the paths end at '+Diagram.vertexLabel(plots[0].G.nodes[bad[0]],names)+' and '+Diagram.vertexLabel(plots[0].G.nodes[bad[1]],names)+'. Your presentation is unchanged.');
         return;
       }
     }
@@ -541,10 +541,10 @@
     $('#caption').textContent=detail+(G.edges.some(e=>e.two)?' · Lines without arrows go both ways':'');
     const w=targetOnly?targetWalk:walk;
     const here=G.nodes[G.here];
-    const word=fmt(w),short=here?G.here===G.home?'e':fmt(A.reduce(here.w)):word;
+    const word=fmt(w),short=here?Diagram.vertexLabel(here,names,G.here===G.home):word;
     $('#walk').innerHTML='<h3>'+(targetOnly?'Walk target':'Walk')+'</h3><div class="walk-keys">'+[1,-1,2,-2].map(c=>btn('step',math(fmt([c])),Math.abs(c)===1?'red':'blue','data-index="'+c+'"')).join('')+
       ic('back','back','Undo last move',w.length?'':'disabled')+btn('home','Home','',w.length?'':'disabled')+'</div>'+
-      '<div class="path">'+(w.length?'Path '+math(word)+(word!==short?' = '+math(short):''):'Start at '+math('e')+' or select a vertex')+'</div>'+
+      '<div class="path">'+(w.length?'Path '+math(word)+(word!==short?' = '+math(short):''):'Start at '+math(short)+' or select a vertex')+'</div>'+
       (w.length&&!$('#entry').hidden&&(!goal||targetOnly&&word!==short)?btn('capture',goal?'Use relation':'Close this path','tint'):'');
   }
   // Compare a path equality at every vertex of the fixed diagram.
@@ -810,7 +810,7 @@
       case 'cancel':resetInput();draw();break;
       case 'capture':{
         const w=goal?targetWalk:walk;
-        const right=goal?fmt(plots[0].G.nodes[plots[0].G.here].w):'e';
+        const right=goal?Diagram.vertexLabel(plots[0].G.nodes[plots[0].G.here],names):'e';
         resetInput();field.value=fmt(w)+' = '+right;field.focus();break;
       }
       case 'edit':

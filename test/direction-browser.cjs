@@ -35,6 +35,17 @@ const {pathToFileURL}=require('node:url');
   assert.match(await p.innerText('#rules'),/fr = r⁻¹f/);
   await click('#direction');
   assert.match(await p.innerText('#rules'),/rf = fr⁻¹/);
+  await p.evaluate(()=>location.hash='build/dic6');
+  await p.waitForSelector('#plot .vertex:has-text("r⁵s")');
+  const labels=await p.locator('#plot .vertex text').allTextContents();
+  assert.deepEqual(labels.sort(),['1','r','r²','r³','r⁴','r⁵','s','rs','r²s','r³s','r⁴s','r⁵s'].sort());
+  assert.equal(await p.locator('#plot [data-edge] path[d*=" A"]').count(),12);
+  await click('[data-action=step][data-index="-2"]');
+  await p.waitForSelector('#walk .path:has-text("s⁻¹ = r³s")');
+  await click('[data-action=capture]');
+  assert.equal(await p.inputValue('#relation'),'s⁻¹ = r³s');
+  await click('#direction');
+  assert.equal(await p.inputValue('#relation'),'s⁻¹ = sr³');
   assert.deepEqual(errors,[]);
   console.log('Back, direction, walk, draft, history and player checks passed.');
  }finally{await browser.close()}

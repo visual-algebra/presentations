@@ -182,21 +182,41 @@ const Diagram=(()=>{
     const content=path(d,c,2.7)+arrow(x-r*.68,y-sign*r*.74,sign*.91,10,c);
     return rank===3?'<g transform="rotate('+[0,0,-60,60][c]+' '+x+' '+y+')">'+content+'</g>':content;
   }
-  // The four small-group thumbnails use the aligned cosets of <r>.
-  function preview(G,names){
-    const key=names.join('')+G.nodes.length;
-    return draw(G,names,false,!G.xy&&G.full&&['rf6','rf8','ij8','rs12'].includes(key));
+  // Verify the marked action before using the two aligned cosets.
+  // This also works in free play and avoids guessing from the order alone.
+  function alignedRings(G){
+    const P=G.nodes,n=P.length/2;
+    if(!G.full||G.xy||G.rank===3||![3,4,6].includes(n))return false;
+    const outer=orbit(P,1),inner=outer.map(i=>P[i].next[2]);
+    if(outer.length!==n||new Set([...outer,...inner]).size!==2*n)return false;
+    const shift=P[inner[0]].next[2]===0?0:n/2;
+    if((shift===0&&n===6)||!Number.isInteger(shift))return false;
+    if(!inner.every((v,k)=>P[v].next[1]===inner[(k+n-1)%n]&&P[v].next[2]===outer[(k+shift)%n]))return false;
+    if(n===6)outer.forEach((v,k)=>{
+      // Keep shortest paths intact for the walk and collapse animations.
+      P[v].normal=Array(k).fill(1);
+      P[inner[k]].normal=P[v].normal.concat(2);
+    });
+    return true;
   }
-  function ringArc(p,q){
+  function vertexLabel(p,names,home=false){
+    if(home&&!p.normal)return 'e';
+    const w=p.normal||Algebra.reduce(p.w);
+    if(p.normal&&!w.length)return '1';
+    return Algebra.format(rtl?w.slice().reverse():w,names);
+  }
+  function preview(G,names){return draw(G,names,false,true)}
+  function ringArc(p,q,tip){
     const R=Math.hypot(p.x,p.y),sign=Math.sign(p.x*q.y-p.y*q.x);
     const t=Math.atan2(q.y,q.x)-sign*2*Math.asin((q.r+2)/(2*R));
     const [x,y]=xy(R,t);
     return path('M'+p.x+' '+p.y+' A'+R+' '+R+' 0 0 '+Number(sign>0)+' '+x+' '+y,1,3)
-      +arrow(x,y,t+sign*(Math.PI/2-7/R),20,1);
+      +arrow(x,y,t+sign*(Math.PI/2-tip*.35/R),tip,1);
   }
-  function draw(G,names,labels=true,aligned=false){
+  function draw(G,names,labels=true,mini=false){
     const {nodes:P,edges:E,missing}=G;
     const box=layout(G),parallel=new Set(E.map(e=>[Math.min(e.i,e.j),Math.max(e.i,e.j),e.c].join()));
+    const aligned=alignedRings(G),tip=mini?19:13;
     if(aligned){
       Object.assign(box,{x:0,y:0,width:510,height:510});
       for(const p of P){
@@ -212,7 +232,10 @@ const Diagram=(()=>{
       const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);
       let bend=0;
       if(aligned){
-        if(c===1)return ringArc(p,q);
+        if(c===1){
+          edge.bend=(p.x*q.y-p.y*q.x<0?1:-1)*d*Math.tan(Math.PI/P.length);
+          return '<g data-edge="'+i+','+j+','+c+'">'+ringArc(p,q,tip)+'</g>';
+        }
         if(!two&&Math.hypot(p.x,p.y)<150)bend=98;
       }else if(G.xy){
         if(G.shape==='cross'&&c===1&&d>200)bend=i===3?134:-134;
@@ -236,7 +259,7 @@ const Diagram=(()=>{
         extraX=Math.max(extraX,Math.max(Math.abs(p.x-box.x),Math.abs(q.x-box.x))+Math.abs(dy*bend/d)*.6+14-box.width/2);
         extraY=Math.max(extraY,Math.max(Math.abs(p.y-box.y),Math.abs(q.y-box.y))+Math.abs(dx*bend/d)*.6+14-box.height/2);
       }
-      return '<g data-edge="'+i+','+j+','+c+'">'+line(p,q,c,two,bend,false,aligned?19:0)+'</g>';
+      return '<g data-edge="'+i+','+j+','+c+'">'+line(p,q,c,two,bend,false,aligned?tip:0)+'</g>';
     }).join('');
     box.width+=2*extraX;box.height+=2*extraY;
     const ends=missing.map(({i,c})=>{
@@ -250,7 +273,7 @@ const Diagram=(()=>{
       return line(c>0?p:q,c>0?q:p,g,two,0,true);
     }).join('');
     const dots=P.map((p,i)=>{
-      const label=p.number?String(p.number):i===G.home?'e':Algebra.format(Algebra.reduce(rtl?p.w.slice().reverse():p.w),names);
+      const label=p.number?String(p.number):vertexLabel(p,names,i===G.home);
       const size=Math.min(p.r*1.04,3.35*p.r/Math.max(label.length,1));
       const here=i===G.here,home=i===G.home;
       const ink='#162e3a';
@@ -261,6 +284,6 @@ const Diagram=(()=>{
     }).join('');
     return {box,html:'<g class="edges">'+arcs+ends+'</g><g class="vertices">'+dots+'</g>'};
   }
-  return {setDirection(value){rtl=value},preview,draw,layout,line,loop};
+  return {setDirection(value){rtl=value},vertexLabel,preview,draw,layout,line,loop};
 })();
 if(typeof module!=='undefined')module.exports=Diagram;
