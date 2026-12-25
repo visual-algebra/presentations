@@ -1,6 +1,7 @@
 // Layout is separate from the algebra. Coordinates never determine equality.
 const Diagram=(()=>{
-  const colors=['','#dd3730','#275bcc','#299124'], tau=2*Math.PI;
+  const colors=['','#df2621','#163ff1','#259403'], tau=2*Math.PI;
+  let rtl=false;
   const xy=(r,t)=>[r*Math.cos(t),r*Math.sin(t)];
   function orbit(nodes,g,i=0){
     const out=[];
@@ -249,7 +250,7 @@ const Diagram=(()=>{
       return line(c>0?p:q,c>0?q:p,g,two,0,true);
     }).join('');
     const dots=P.map((p,i)=>{
-      const label=p.number?String(p.number):i===G.home?'e':Algebra.format(Algebra.reduce(p.w),names);
+      const label=p.number?String(p.number):i===G.home?'e':Algebra.format(Algebra.reduce(rtl?p.w.slice().reverse():p.w),names);
       const size=Math.min(p.r*1.04,3.35*p.r/Math.max(label.length,1));
       const here=i===G.here,home=i===G.home;
       const ink='#162e3a';
@@ -260,6 +261,6 @@ const Diagram=(()=>{
     }).join('');
     return {box,html:'<g class="edges">'+arcs+ends+'</g><g class="vertices">'+dots+'</g>'};
   }
-  return {preview,draw,layout,line,loop};
+  return {setDirection(value){rtl=value},preview,draw,layout,line,loop};
 })();
 if(typeof module!=='undefined')module.exports=Diagram;

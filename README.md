@@ -29,7 +29,11 @@ A lesson to try is **Dic₆ → Four relations**. Apply the shared power last to
 
 ## Reading and entering words
 
-Products are read from left to right, with an edge from g to gx for a generator x. Solid lines without an arrow are involutions. Dashed edges continue outside the displayed neighborhood. Select a vertex or use the walk buttons. Drag to pan. Zoom changes the scale, while radius changes the number of steps being considered. Expand keeps the relation input available in the editable modes.
+**Back** returns to the previous screen. **Undo** reverses a presentation step. The backspace button in **Walk** retracts a single move.
+
+**Left to right** is the default. Select it to switch to **Right to left**. A move by x from g then reads xg instead of gx. Walking a followed by b reads ba instead of ab. The graph, visited vertex and equations stay mathematically the same. The app remembers the convention. Written proofs and hints use left-to-right notation, with a reminder when you switch.
+
+Solid lines without an arrow are involutions. Dashed edges continue outside the displayed neighborhood. Select a vertex or use the walk buttons. Drag to pan. Zoom changes the scale, while radius changes the number of steps being considered. Expand keeps the relation input available in the editable modes.
 
 Use `e` or `1`, parentheses, superscripts or integer powers such as `a^-2`. A word on its own is set equal to e. Enter multiple equations with commas, or try `a^2=b^3=(ab)^5=e`. The whole entry is validated before it is committed. Each equality counts separately and gets a history entry. The editor accepts 16 equations and 128 expanded letters per side. A single generator power set equal to e supports exponents up to 50,000,000.
 
@@ -105,4 +109,4 @@ Select a fraction to test a path equality without imposing it. Green vertices ma
 
 For Petersen, compare starts 1 and 6. For the dodecahedron, impose the three involutions first. The three pentagon words then take the group through D₄, C₂ and {e}. Try the three pentagon words alone to see C₅ instead.
 
-Run `node test/studies.cjs` for the algebra and diagrams and `node test/studies-browser.cjs` for the interactive checks in Chrome.
+Run `node test/direction-browser.cjs` for navigation and reading direction. Run `node test/studies.cjs` for the algebra and diagrams and `node test/studies-browser.cjs` for the interactive checks in Chrome.

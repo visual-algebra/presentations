@@ -19,7 +19,40 @@
   const btn=(action,label,cls='',attr='')=>'<button type="button" data-action="'+action+'" class="'+cls+'" '+attr+'>'+label+'</button>';
   const ic=(action,key,label,attr='')=>btn(action,icon(key,16),'','title="'+label+'" aria-label="'+label+'" '+attr);
   const math=s=>'<span class="math">'+s+'</span>';
-  const fmt=w=>A.format(w,names),eq=r=>A.equation(r,names);
+  // Keep paths chronological in the engine, regardless of notation.
+  let rtl=get('rtl')==='yes';
+  const direction=()=>rtl?'right to left':'left to right';
+  const fmt=(w,pair=names)=>A.format(rtl&&!w.big?w.slice().reverse():w,pair);
+  const eq=(r,pair=names)=>fmt(r.l,pair)+' = '+fmt(r.r,pair);
+  const actionText=a=>typeof a==='string'?a:a.label+eq(a.row);
+  const note=()=>rtl?'<p><b>Notation</b> The written explanation below reads products from left to right.</p>':'';
+  const alternatePrompts={
+    braid:'Try conjugating a by ba. What happens to the square of a?',
+    flips:'Two involutions can generate an infinite group. Walk ba repeatedly. How does (ba)⁵ = e change the picture?',
+    triangle:'Turn off a³ = e. Then replace ba = a²b with ba = a⁻¹b. What made the order finite?'
+  };
+  const promptFor=t=>rtl&&alternatePrompts[t.id]||t.prompt;
+  function showDirection(){
+    Diagram.setDirection(rtl);
+    const button=$('#direction');
+    button.textContent=rtl?'Right to left':'Left to right';
+    button.title='Read products '+(rtl?'left to right':'right to left');
+    button.setAttribute('aria-pressed',rtl);
+  }
+  function switchDirection(){
+    let draft;
+    if(mode!=='home'&&!$('#entry').hidden&&field.value.trim()){
+      try{draft=A.parse(field.value,names,rtl)}
+      catch{error('Finish or clear the current relation before changing direction.');return}
+    }
+    rtl=!rtl;store('rtl',rtl?'yes':'no');showDirection();
+    if(mode==='home')return;
+    if(activity&&alternatePrompts[activity.id])$('#activity p').textContent=promptFor(activity);
+    if(draft)field.value=draft.map(r=>eq(r)).join(', ');
+    $('#error').hidden=true;field.removeAttribute('aria-invalid');bad=[];
+    renderEditor();history();
+    if(model&&!busy){outcome();draw()}
+  }
   const order=n=>n===null?'unknown':n===Infinity?'∞':n.toLocaleString('en-US');
   const active=rows=>rows.filter(r=>!r.off);
   const formula=(rows,markup=false)=>'⟨'+names.join(', ')+(markup?' <span class="bar">|</span> ':' | ')+(active(rows).map(r=>markup?'<span class="eq">'+eq(r)+'</span>':eq(r)).join(', ')||'∅')+'⟩';
@@ -70,7 +103,7 @@
   }
   function chooseSeries(t){
     const choices=t.options.map((s,i)=>{
-      const rels=s.rules.flatMap(r=>A.parse(r,s.names)).map(r=>A.equation(r,s.names));
+      const rels=s.rules.flatMap(r=>A.parse(r,s.names)).map(r=>eq(r,s.names));
       return '<a href="#player/'+s.id+'" class="sequence-choice"><span class="num">'+(i+1)+'</span><span><b>'+s.label+'</b>'+math('⟨'+s.names.join(', ')+' | '+rels.join(', ')+'⟩')+'</span><span>→</span></a>';
     }).join('');
     modal(t.name+' · Choose a presentation','<div class="picker-header">'+thumb(A.graph(A.target(t)),t.names)+'<span>Order '+t.order+' · '+t.options.length+' presentations<br>'+btn('groups','Change group','link')+'</span></div>'+choices);
@@ -89,7 +122,7 @@
     const i=active(rows).length;
     if(i>=rows.length)return;
     const next=rows.map((r,j)=>j===i?{...r,off:false}:r);
-    commit(next,'Added '+eq(rows[i]),true);
+    commit(next,{label:'Added ',row:rows[i]},true);
   }
   function reorder(i,j){
     if(mode!=='player'||i===j||i<at||j<at||i>=rows.length||j>=rows.length||busy)return;
@@ -172,8 +205,8 @@
         inside='<svg viewBox="'+[b.x-b.width/2,b.y-b.height/2,b.width,b.height].join(' ')+'" aria-hidden="true">'+html+'</svg>'+
           '<b>'+t.name+'</b><small>Order '+t.order+' · '+t.names.join(', ')+(t.variant?' · '+t.variant:'')+'</small>';
       }else{
-        inside='<b>'+t.title+'</b>'+math(t.rules.flatMap(r=>A.parse(r,t.names)).map(r=>A.equation(r,t.names)).join(', '));
-        if(tab==='example')inside+='<small>'+t.prompt+'</small>';
+        inside='<b>'+t.title+'</b>'+math(t.rules.flatMap(r=>A.parse(r,t.names)).map(r=>eq(r,t.names)).join(', '));
+        if(tab==='example')inside+='<small>'+promptFor(t)+'</small>';
       }
       return '<a class="task" href="#'+key+'">'+(done?'<span class="done">✓ Solved</span>':'')+inside+'</a>';
     }).join('');
@@ -181,7 +214,7 @@
   }
   function syntax(){
     const [a,b]=names;
-    modal('Entering relations','<p>Use '+math(a)+' and '+math(b)+'. A word on its own is set equal to '+math('e')+'. Read products from left to right.</p>'+
+    modal('Entering relations','<p>Use '+math(a)+' and '+math(b)+'. A word on its own is set equal to '+math('e')+'. Read products from '+direction()+'.</p>'+
       '<h3>Accepted notation</h3><p><code>'+a+'^3 = 1</code>, <code>'+a+'3</code> and '+math(a+'³ = e')+' mean the same thing. Use <code>'+a+'^-1</code> for an inverse or <code>('+a+b+')^4</code> for a repeated word.</p>'+
       '<p>Use commas to enter several equations. A chain like '+math(a+'² = '+b+'³ = e')+' adds two relations. The whole entry is checked before any changes are made.</p>'+
       '<p>Use up to 16 relations and 128 expanded letters per side. A single generator power equal to '+math('e')+' can have exponent up to 50,000,000.</p>');
@@ -198,20 +231,21 @@
       modal('Play a presentation','<p>Select a presentation and drag its equations into order, or use the arrows. Manual advances one relation at a time. Animate plays the sequence at your chosen speed.</p><p>Undo pauses playback and removes the last applied relation. You can rearrange any remaining steps. Reset returns to the free group with your chosen order.</p><p>Gold marks the identity. Mint marks your current vertex. Try walking before a collapse, then follow the same word in the new graph.</p>');return;
     }
     if(mode==='regular'){
-      modal('The regularity test','<p>Read products from left to right. Every colored line without an arrow goes both ways. The numbers identify vertices in the original diagram.</p>'+
+      modal('The regularity test','<p>Read products from '+direction()+'. Every colored line without an arrow goes both ways. The numbers identify vertices in the original diagram.</p>'+
         '<h3>Test a path equality</h3><p>Select a count to see where the two words agree. Choose a starting vertex or use Show a failure. Trace follows both paths one letter at a time. If one path ends first, its marker waits.</p>'+
         '<h3>Impose the equation</h3><p>A Cayley graph would have to satisfy each equality everywhere. Check the equations in any order. The original diagram stays fixed while the free group on the right collapses.</p>'+
         '<h3>Compare the vertices</h3><p>Show mergers appears when the app can map the original graph onto the computed Cayley graph preserving every colored move. Matching fills identify the vertices that coincide.</p>');
       return;
     }
     modal('Group presentations','<p>Begin with the free group on two generators. In '+math('⟨a, b | ab = ba⟩')+' the bar means “subject to.” Starting anywhere, the two paths must end together. All consequences of that identification also apply.</p>'+
-      '<h3>Read the graph</h3><p>Gold marks the identity. Mint marks your current vertex. Gray vertices all have the same status. Follow a colored arrow for a generator and go against it for its inverse. A solid line without an arrow goes both ways. A loop stays at the same vertex. Select a vertex to move there, or use the four walk buttons. Drag the diagram to pan.</p>'+
+      '<h3>Read the graph</h3><p>Read products from '+direction()+'. Walking a then b gives '+math(rtl?'ba':'ab')+'. Use the direction button to change notation while keeping your path.</p><p>Gold marks the identity. Mint marks your current vertex. Gray vertices all have the same status. Follow a colored arrow for a generator and go against it for its inverse. A solid line without an arrow goes both ways. A loop stays at the same vertex. Select a vertex to move there, or use the four walk buttons. Drag the diagram to pan.</p>'+
       '<h3>Experiment</h3><p>Switch equations off, edit them or remove them. Click any history entry to revisit that presentation. Export saves your sequence, the intermediate groups and the reasons for their orders.</p>'+
       '<h3>Minimal or minimum?</h3><p>A minimal set has no dispensable equation. A minimum set has the fewest equations among all presentations using these two generators. A minimum within a supplied list can be larger than the unrestricted minimum.</p>'+
       '<p>For a finite group on two formal generators you need at least two equations. One relation imposes at most one linear condition on the two exponent sums, leaving an infinite abelian quotient.</p>'+
       '<div class="tabs" style="margin:18px 0 0">'+btn('syntax','Input guide')+btn('limits','Order and limits')+btn('trim','Try removing relations')+'</div>');
   }
-  function route(){
+  function route(event){
+    if(!window.history.state)window.history.replaceState({fromApp:!!event},'');
     pauseSequence();++seq;worker?.terminate();clearTimeout(timer);busy=false;
     dialog.close();
     if($('#board').classList.contains('expanded'))expand();
@@ -222,6 +256,7 @@
     const item=Array.isArray(list)&&list.find(t=>t.id===k);
     if(id)memory.set(id,{log,at});
     const home=!item&&kind!=='free';
+    $('#go-back').hidden=home&&!window.history.state.fromApp;
     $('#landing').hidden=!home;$('.workspace').hidden=home;$('#home-link').hidden=home;
     $('#expanded-player').hidden=true;
     $('#activity').hidden=true;
@@ -250,14 +285,14 @@
     if(item){
       const title=mode==='player'?'Present '+item.title+' · order '+item.order:mode==='build'?'Build '+goal.name:item.title;
       const prompt=mode==='player'?'Drag the remaining relations or use the arrows to reorder them. Choose Manual or Animate.':mode==='build'?'Find a minimal presentation for this '+goal.order+'-vertex graph. Can you do it with fewer relations?':
-        mode==='trim'?'Switch off relations while keeping '+goal.name+' of order '+goal.order+'. Stop when every remaining relation is essential.':item.prompt;
+        mode==='trim'?'Switch off relations while keeping '+goal.name+' of order '+goal.order+'. Stop when every remaining relation is essential.':promptFor(item);
       $('#activity').innerHTML='<div class="row"><div><h2>'+title+'</h2><p>'+prompt+'</p></div>'+btn(mode==='player'?'groups':kind,(mode==='player'?'Change group':goal?'Change challenge':'Change example')+icon('down',16))+'</div>';
     }
     $('#rules').classList.toggle('choose',['collapse','mystery','regular'].includes(mode));
     $('#entry').hidden=['collapse','trim','mystery','regular','player'].includes(mode);
     field.placeholder='e.g. '+names[0]+'^3 = e';
     $('#why').hidden=true;
-    $('#legend').innerHTML=names.map((x,i)=>'<span class="math"><svg width="30" height="14" viewBox="0 0 30 14" aria-hidden="true"><path d="M1 7H26M20 2l8 5-8 5" stroke="'+['#dd3730','#275bcc','#299124'][i]+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'+x+'</span>').join('');
+    $('#legend').innerHTML=names.map((x,i)=>'<span class="math"><svg width="30" height="14" viewBox="0 0 30 14" aria-hidden="true"><path d="M1 7H26M20 2l8 5-8 5" stroke="'+['#df2621','#163ff1','#259403'][i]+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'+x+'</span>').join('');
     if(mode==='free'&&transfer){
       if(at<0){log=[{rows:[],action:'Free group'}];at=0}
       commit(transfer.rows,transfer.label);transfer=null;
@@ -274,7 +309,7 @@
   }
   function enter(text){
     let additions;
-    try{additions=A.parse(text,names)}catch(e){error(e.message);return}
+    try{additions=A.parse(text,names,rtl)}catch(e){error(e.message);return}
     if(rows.length+additions.length-(editing>=0?1:0)>16){error('Keep at most 16 relations. You can delete unused ones.');return}
     if(target)for(const r of additions){
       const u=target.key(r.l),v=target.key(r.r);
@@ -295,7 +330,7 @@
         if(!next[duplicate].off){error(eq(row)+' is already active.');return}
         next[duplicate]={...next[duplicate],off:false};
       }else next.splice(pos++,0,row);
-      stages.push({rows:next.slice(),action:(editing>=0&&stages.length===0?'Edited to ':'Added ')+eq(row)});
+      stages.push({rows:next.slice(),action:{label:editing>=0&&stages.length===0?'Edited to ':'Added ',row}});
     }
     if(mode==='build'&&view==='target')view='mine';
     const last=stages.pop();
@@ -408,7 +443,7 @@
     const finite=size!==null&&size!==Infinity;
     const title=name==='F₂'?'Free group F₂':name==='{e}'?'Trivial group {e}':name||(!finite?size===Infinity?'Infinite group':'Partial graph':'Finite group');
     $('#group').innerHTML='<b>'+title.replace(/∗\[([^\]]+)\]/,'∗<sub>$1</sub>')+'</b><small>Order '+(size===null?'unknown':'= '+order(size))+'</small>';
-    $('#why').textContent=reason;
+    $('#why').textContent=(rtl&&reason.startsWith('Substitute ')?'Left-to-right notation. ':'')+reason;
     let msg='',good=false;
     if(mode==='player'&&count===rows.length){
       good=size===activity.order;
@@ -439,15 +474,15 @@
   function history(){
     $('#history').innerHTML=log.map((s,i)=>{
       const t=s.summary;
-      return btn('restore','<span class="num">'+i+'</span><span><strong>'+s.action+'</strong>'+math(formula(s.rows))+
+      return btn('restore','<span class="num">'+i+'</span><span><strong>'+actionText(s.action)+'</strong>'+math(formula(s.rows))+
         (t?'<small>'+(t.name?t.name+' · ':'')+'Order '+(t.size===null?'unknown':'= '+order(t.size))+'</small>':'')+'</span>',
         'snapshot '+(at===i?'current':''),'data-index="'+i+'" title="Revisit this step"');
     }).reverse().join('');
   }
   function save(){
-    const text=['Visual Algebra · Group presentations',activity?.title||goal?.name||'Free play',''].concat(log.flatMap((s,i)=>{
+    const text=['Visual Algebra · Group presentations',activity?.title||goal?.name||'Free play','Read products from '+direction()+'.',''].concat(log.flatMap((s,i)=>{
       const t=s.summary||A.inspect({rows:s.rows,names,checks:false,library:C.targets,goal});
-      return [i+'. '+s.action,formula(s.rows),(t.name?t.name+' · ':'')+'Order '+(t.size===null?'unknown':'= '+order(t.size)),t.reason,''];
+      return [i+'. '+actionText(s.action),formula(s.rows),(t.name?t.name+' · ':'')+'Order '+(t.size===null?'unknown':'= '+order(t.size)),t.reason,''];
     })).join('\n');
     const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
     const a=document.createElement('a');a.href=url;a.download='presentations-'+id.replace('/','-')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
@@ -706,9 +741,9 @@
   function proof(){
     if(mode==='regular'||mode==='mystery'){
       const title=mode==='regular'?activity.title+' · '+(activity.valid?'Cayley':'Non-Cayley coloring'):activity.answer+' · order '+activity.order;
-      modal(title,'<ol>'+activity.proof.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+(mode==='regular'?'<p>Each listed equation holds somewhere on the original graph. Checking it imposes it at every vertex in the presented group. A failure concerns the indicated colors and directions. The uncolored skeleton can have other decorations.</p>':''));
-    }else if(mode==='collapse')modal('Why does everything collapse?','<ol>'+activity.proof.map(x=>'<li>'+x+'</li>').join('')+'</ol>');
-    else if(mode==='trim')modal('Removing relations','<p>'+activity.proof+'</p><p>The smallest successful subset of this list has '+activity.min+' equations.'+(activity.min===2?' One equation would always leave an infinite abelian quotient.':' This comparison is restricted to the supplied list.')+'</p>');
+      modal(title,note()+'<ol>'+activity.proof.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+(mode==='regular'?'<p>Each listed equation holds somewhere on the original graph. Checking it imposes it at every vertex in the presented group. A failure concerns the indicated colors and directions. The uncolored skeleton can have other decorations.</p>':''));
+    }else if(mode==='collapse')modal('Why does everything collapse?',note()+'<ol>'+activity.proof.map(x=>'<li>'+x+'</li>').join('')+'</ol>');
+    else if(mode==='trim')modal('Removing relations',note()+'<p>'+activity.proof+'</p><p>The smallest successful subset of this list has '+activity.min+' equations.'+(activity.min===2?' One equation would always leave an infinite abelian quotient.':' This comparison is restricted to the supplied list.')+'</p>');
     else{
       const shorter={d3:['f2','rf=fr2'],q8:['i2=j2','iji=j'],f21:['b3','ba=a2b']};
       const rules=shorter[goal.id]||(goal.id.startsWith('dic')?goal.rules.slice(2):goal.rules);
@@ -726,7 +761,7 @@
       inspectRow=i;fibers=false;start=Studies.analyze(activity,r).pass[0];
       if(view==='source')view='both';
     }
-    commit(rows.map((row,k)=>k===i?{...r,off:!on}:row),(on?'Enabled ':'Disabled ')+eq(r),on);
+    commit(rows.map((row,k)=>k===i?{...r,off:!on}:row),{label:on?'Enabled ':'Disabled ',row:r},on);
   });
   document.addEventListener('click',e=>{
     if(e.target.closest('#dialog a'))dialog.close();
@@ -735,6 +770,11 @@
     if(Object.hasOwn(lists,x)){gallery(x);return}
     if(['mine','target','both','source'].includes(x)){view=x;draw(true);return}
     switch(x){
+      case 'go-back':
+        if(window.history.state?.fromApp)window.history.back();
+        else location.hash='home';
+        break;
+      case 'direction':switchDirection();break;
       case 'close':dialog.close();break;
       case 'free':location.hash='free';break;
       case 'groups':groups();break;
@@ -762,7 +802,7 @@
       case 'limits':limits();break;
       case 'syntax':syntax();break;
       case 'reason':$('#why').hidden=!$('#why').hidden;break;
-      case 'quick':enter(b.dataset.rule);break;
+      case 'quick':enter(eq(A.parse(b.dataset.rule)[0]));break;
       case 'save':save();break;
       case 'restore':restore(i);break;
       case 'undo':restore(at-1);break;
@@ -776,13 +816,13 @@
       case 'edit':
         resetInput();editing=i;field.value=eq(rows[i]);field.focus();field.select();
         $('#relation-form label').textContent='Edit relation';$('#submit').textContent='Save';$('[data-action=cancel]').hidden=false;break;
-      case 'remove':commit(rows.filter((_,j)=>i!==j),'Removed '+eq(rows[i]));break;
+      case 'remove':commit(rows.filter((_,j)=>i!==j),{label:'Removed ',row:rows[i]});break;
       case 'test':explainTest(i);break;
       case 'restart':
         if(mode==='player'){restore(0);break}
         walk=[];targetWalk=[];radius=names.length===3?2:3;fibers=false;view=mode==='build'?'target':mode==='regular'?'both':'mine';
         commit(initial,'Restarted');break;
-      case 'hint':modal('A hint for '+goal.name,'<p>'+goal.hint+'</p>');break;
+      case 'hint':modal('A hint for '+goal.name,note()+'<p>'+goal.hint+'</p>');break;
       case 'proof':proof();break;
       case 'check':if(!busy)modal('Check minimality','<p>'+$('#message').textContent+'</p><ol>'+model.tests.map((t,j)=>'<li>'+math(eq(active(rows)[j]))+' · '+t.status+'<br>Order without it = '+order(t.size)+'</li>').join('')+'</ol>');break;
       case 'labels':labels=!labels;b.setAttribute('aria-pressed',String(labels));draw();break;
@@ -809,5 +849,5 @@
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
   };
   window.addEventListener('hashchange',route);
-  route();
+  showDirection();route();
 })();

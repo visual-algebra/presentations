@@ -243,7 +243,7 @@ dialog.wide{width:min(94vw,840px)}
 .original .left-path path:first-child,.original .right-path path:first-child{stroke-width:4.8}
 .original .left-path{filter:drop-shadow(0 0 3px #822aae)}
 .original .right-path{filter:drop-shadow(0 0 3px #ee9f22)}
-.original .edges>g:not(.left-path,.right-path){opacity:.65}
+
 .study .computed .vertex{cursor:default}
 .study #plot figure{padding:30px 5px 39px}
 .study #plot figcaption{color:#344d58;font-size:13px;max-width:95%;overflow-wrap:anywhere}
@@ -262,7 +262,10 @@ dialog.wide{width:min(94vw,840px)}
 .original .vertex:not(.agrees):hover circle:last-of-type{fill:#fff}
 .original .vertex:hover{filter:drop-shadow(0 0 3px #144b5a)}
 /* Group directory and activity menu */
-#home-link{color:var(--green)}
+#home-link,#go-back{color:var(--green)}
+#direction{border:1px solid var(--border);color:var(--dark);font-size:13px;padding:7px 10px}
+@media(max-width:1190px){.mast{flex-wrap:wrap;gap:9px;padding-block:9px}.help{margin-left:auto}nav{order:4;width:100%;justify-content:center}}
+@media(max-width:610px){nav{flex-wrap:wrap}#go-back span{display:none}#go-back{font-size:18px}#direction{font-size:12px;padding:5px}}
 #landing{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:1140px;margin:25px auto 8px}
 #landing section{padding:19px 23px 12px;display:flex;flex-direction:column}
 #landing h2{font:normal 26px/1.2 Georgia,serif;letter-spacing:-.5px;margin:0 0 12px}

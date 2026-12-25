@@ -65,11 +65,14 @@ function makeAlgebra(rank=2) {
     }
     const w=read();if(i!==s.length)fail();return w;
   }
-  function parse(raw,names=['a','b']){
+  function parse(raw,names=['a','b'],rtl=false){
     if(raw.length>600)throw Error('Try adding fewer relations at once.');
     const rows=[];
     for(const line of raw.split(/[,;\n]/)){
-      const sides=line.split('=').map(x=>word(x,names));
+      const sides=line.split('=').map(x=>{
+        const w=word(x,names);
+        return rtl&&!w.big?w.reverse():w;
+      });
       if(sides.length===1)sides.push([]);
       for(let i=1;i<sides.length;i++){
         const l=sides[i-1],r=sides.at(-1).length===0?[]:sides[i];
