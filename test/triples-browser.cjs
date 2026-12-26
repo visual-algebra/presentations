@@ -72,7 +72,7 @@ const {pathToFileURL}=require('node:url');
   }
   // Replay the complete collapse into the solid, with the 3D choice retained.
   await btn('rewind');await p.waitForSelector('#group b:has-text("F₃")');
-  await p.check('#animate-merge');await btn('auto');await p.selectOption('#speed','1600');
+  await p.check('#animate-merge');await btn('auto');await p.locator('#speed').fill('500');
   await btn('autoplay');await p.waitForSelector('#plot .morph');
   await p.waitForSelector('#message:has-text("Complete")',{timeout:15000});
   await p.waitForSelector('#plot .morph',{state:'detached'});

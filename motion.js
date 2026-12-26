@@ -6,11 +6,11 @@ const Motion=(()=>{
     const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
     parent.append(el);return el;
   }
-  function frame(svg,layer,duration,update,done){
+  function frame(svg,layer,duration,update,done,hold=0){
     const begin=performance.now();
     function tick(now){
       if(!svg.isConnected||!layer.isConnected)return;
-      const u=Math.min(1,Math.max(0,(now-begin)/duration));
+      const u=Math.min(1,Math.max(0,(now-begin-hold)/duration));
       if(u===1){layer.remove();done?.();return}
       update(u*u*(3-2*u));requestAnimationFrame(tick);
     }
@@ -24,7 +24,7 @@ const Motion=(()=>{
     }
     return result;
   }
-  function morph(plot,old,names,labels,walking=false){
+  function morph(plot,old,names,labels,walking=false,highlight=false){
     if(!plot||!old)return;
     const {svg,G,b}=plot;
     const map=G.map;if(!map.some(i=>i>=0))return;
@@ -83,8 +83,32 @@ const Motion=(()=>{
       lines=old.edges.map(e=>({...e,i:oldIds[e.i],j:oldIds[e.j]}));
       for(const e of G.edges)if(reverse[e.i]<0||reverse[e.j]<0)lines.push({...e,i:newIds[e.i],j:newIds[e.j]});
     }
+    // Use only proved images in this step. The animation also has
+    // nearest-neighbor anchors for offscreen vertices, which aren't merges.
+    let hold=0;
+    if(highlight&&!walking){
+      const buckets=new Map();
+      map.forEach((j,i)=>{
+        if(j<0)return;
+        if(!buckets.has(j))buckets.set(j,[]);
+        buckets.get(j).push(i);
+      });
+      let k=0;
+      for(const [j,sources] of buckets)if(sources.length>1){
+        const fill='hsl('+Math.round(k++*137.508%360)+' 91% 71%)';
+        for(const i of sources){
+          const node=tracks[i].node;
+          node.setAttribute('data-merge',j);
+          const dot=node.querySelector('circle:last-of-type');
+          dot.setAttribute('fill',fill);
+          dot.setAttribute('stroke','#243845');
+        }
+        hold=480;
+      }
+    }
     const actual=[svg.querySelector(':scope>.edges'),svg.querySelector(':scope>.vertices')];
-    frame(svg,layer,walking?620:1050,t=>{
+    const duration=walking?620:1050;
+    frame(svg,layer,duration,t=>{
       const reveal=walking?0:Math.max(0,(t-.76)/.24);
       actual.forEach(el=>el.style.opacity=reveal);layer.style.opacity=1-reveal;
       for(const v of tracks){
@@ -103,7 +127,8 @@ const Motion=(()=>{
         const d=i===j?Diagram.loop(p,c,G.rank):Diagram.line(p,q,c,two,(bend||0)*(walking?1:fit*(1-t)));
         return '<g '+(traced?'class="traced" ':'')+'opacity="'+Math.min(p.alpha,q.alpha)+'">'+d+'</g>';
       }).join('');
-    },()=>actual.forEach(el=>el.style.opacity=''));
+    },()=>actual.forEach(el=>el.style.opacity=''),hold);
+    return duration+hold;
   }
   // On a complete graph the layout stays fixed and the marker follows
   // the actual drawn curves, including inverse moves and loops.

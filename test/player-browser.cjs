@@ -28,7 +28,7 @@ const {pathToFileURL}=require('node:url');
  assert.match(await p.innerText('.seq-row[data-pos="0"]'),/r⁶/);
  await btn('next');await idle();await p.waitForSelector('#plot .morph');
  await btn('previous');await idle();assert.match(await p.innerText('#group'),/F₂/);
- await btn('auto');await p.selectOption('#speed','1600');await btn('autoplay');await idle();
+ await btn('auto');await p.locator('#speed').fill('500');await btn('autoplay');await idle();
  await btn('autoplay');await p.waitForTimeout(1830);assert.match(await p.innerText('#rules'),/Step 1/);
  await btn('autoplay');await p.waitForSelector('#message:has-text("Complete")',{timeout:9000});await p.waitForTimeout(1250);await shot('end');
  await btn('previous');await idle();assert.match(await p.innerText('#group'),/24/);

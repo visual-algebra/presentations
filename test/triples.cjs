@@ -8,7 +8,7 @@ for(const t of triples){
  const T=A.target(t),rows=A.parse(t.rules.join(','),t.names),all=2**rows.length-1;
  for(let mask=0;mask<=all;mask++){
   const on=rows.filter((_,j)=>mask>>j&1);
-  const m=A.inspect({rows:on,names:t.names,radius:4}),G=m.graph;
+  const m=A.inspect({rows:on,names:t.names,radius:4,checks:false}),G=m.graph;
   const marked=Triples.mark(G,t);
   assert.equal(marked,m.size===t.order);
   if(mask===all)assert.ok(marked);

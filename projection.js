@@ -13,7 +13,11 @@ const Projection=(()=>{
     // are 1, r, r² in yellow/red/orange and f, rf, r²f in blue/purple/green.
     let n=1;
     while(T.key(Array(n).fill(1))!==0)n++;
-    if(2*n===T.size&&!Array.from({length:n},(_,i)=>T.key(Array(i).fill(1))).includes(T.key([2]))){
+    if(T.rank===1){
+      for(let i=0;i<n;i++)add(Array(i).fill(1),turns[i]);
+    }else if(n===9&&T.size===27&&T.key([2,1])===T.key([1,1,1,1,2])){
+      for(let j=0;j<3;j++)for(let i=0;i<n;i++)add(Array(i).fill(1).concat(Array(j).fill(2)));
+    }else if(2*n===T.size&&!Array.from({length:n},(_,i)=>T.key(Array(i).fill(1))).includes(T.key([2]))){
       for(let i=0;i<n;i++)add(Array(i).fill(1),turns[i]);
       for(let i=0;i<n;i++)add(Array(i).fill(1).concat(2),flips[i]);
     }else{

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Build Cayley graphs from two generators, explore unexpected collapses and find minimal presentations.">
+  <meta name="description" content="Build Cayley graphs from one, two or three generators, explore unexpected collapses and find minimal presentations.">
   <title>Group presentations · Visual Algebra</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="algebra.js"></script>
@@ -54,6 +54,12 @@
               <button data-action="restart" title="Start over"><span data-icon="reset"></span> Reset</button>
             </div>
           </div>
+          <div id="rank-picker" role="group" aria-label="Number of generators" hidden>
+            <span>Generators</span>
+            <button data-action="rank" data-index="1">1</button>
+            <button data-action="rank" data-index="2">2</button>
+            <button data-action="rank" data-index="3">3</button>
+          </div>
           <div class="summary">
             <div id="formula" class="math"></div>
             <div class="row result"><span id="group"></span><button data-action="reason" title="How do we know?" aria-label="Explain the result"><span data-icon="info"></span></button></div>
@@ -83,14 +89,20 @@
           <h2>Cayley graph</h2>
           <div id="legend"></div>
           <div class="tools">
+            <button id="view-final" data-action="view-final" class="tint" hidden>View Cayley graph</button>
             <button data-action="labels" title="Show or hide vertex labels" aria-label="Vertex labels" aria-pressed="true"><span data-icon="label"></span></button>
             <button data-action="expand"><span data-icon="expand"></span> Expand</button>
           </div>
         </div>
         <div id="motion-tools"><label><input type="checkbox" id="animate-move"> Animate moves</label><label><input type="checkbox" id="animate-merge"> Animate collapse</label>
-          <label id="color-option"><input type="checkbox" id="color-nodes"> Color nodes</label>
+          <label id="merge-option" title="Before a collapse, highlight vertices that are about to become one"><input type="checkbox" id="highlight-merges"> Highlight merges</label>
+          <label id="color-option" title="Color each word by its image in a finite group"><input type="checkbox" id="color-nodes"> Color nodes</label>
           <label id="layout-option" hidden>Layout <select id="layout"></select></label>
         </div>
+        <label id="pace" hidden>Pause between steps
+          <input type="range" id="speed" min="0" max="4000" step="100" value="1500">
+          <output for="speed">1.5 s</output>
+        </label>
         <div id="rotation" hidden>
           <label>Turn <input type="range" id="yaw" min="-180" max="180" value="22"></label>
           <label>Tilt <input type="range" id="pitch" min="-90" max="90" value="16"></label>

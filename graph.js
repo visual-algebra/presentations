@@ -13,14 +13,15 @@ const Diagram=(()=>{
   function layouts(G){
     const P=G.nodes,N=P.length;
     if(G.sites&&G.shape==='octahedral')return ['Octagon','Hexagon','Square','3D'];
-    if(!G.full||G.xy||G.rank===3||![6,12].includes(N))return [];
+    if(!G.full||G.xy||G.rank!==2||![6,12].includes(N))return [];
     const n=orbit(P,1).length,m=orbit(P,2).length;
     if(n*m!==N||Math.min(n,m)<2||P[P[0].next[1]].next[2]!==P[P[0].next[2]].next[1])return [];
+    if(N===12&&Math.min(n,m)===2)return [];
     return N===6?['Rings','Circle','Grid']:['Grid','Circle'];
   }
   function layout(G){
     const {nodes:P,edges:E,full}=G,N=P.length;
-    for(const p of P){delete p.grid;delete p.cycle;delete p.rim;delete p.layer;delete p.solid}
+    for(const p of P){delete p.grid;delete p.cycle;delete p.rim;delete p.layer;delete p.solid;delete p.product;delete p.normal}
     const put=(i,x,y,r=21)=>Object.assign(P[i],{x,y,r});
     const ring=(ids,R,r,offset=0)=>ids.forEach((i,j)=>put(i,...xy(R,offset-tau*j/ids.length),r));
     const n=orbit(P,1).length,m=orbit(P,2).length;
@@ -66,6 +67,37 @@ const Diagram=(()=>{
     function finite(){
       if(N===1){put(0,0,0,32);return}
       if(N===2){put(0,-90,0,26);put(1,90,0,26);return}
+      // Arrange the right b-edges by the words a^i b^j. Check the
+      // complete action so the same views work for typed presentations.
+      const layers=N/n;
+      if((n===4&&layers===4&&m===4)||(n===9&&layers===3&&(m===3||m===9))||(n===6&&layers===2&&(m===2||m===6))){
+        const rows=[orbit(P,1)];
+        while(rows.length<layers)rows.push(rows.at(-1).map(v=>P[v].next[2]));
+        const step=rows[1].indexOf(P[rows[1][0]].next[1]);
+        // If b has been shifted by a power of a, distribute the closing
+        // offset over the layers so even that version has short blue edges.
+        const shift=rows[0].indexOf(P[rows.at(-1)[0]].next[2]);
+        const turn=!shift?0:shift===layers?1:shift===n-layers?-1:0;
+        if((shift===0||turn)&&new Set(rows.flat()).size===N&&[1,n===4?3:n===9?4:1].includes(step)&&
+          rows.every((row,j)=>row.every((v,i)=>P[v].next[1]===row[(i+step**j)%n]))){
+          rows.forEach((row,j)=>{
+            if(step===4||turn)ring(row,(n===6?[215,110]:[289,117,203])[j],23,-turn*j*tau/n);
+            row.forEach((v,i)=>{
+              if(step===4||turn){
+                if(!j||step===1)P[v].cycle=1;
+                P[v].product='rings';
+                P[v].wrap=j===0&&n===9?(turn?turn*19:76):0;
+              }else{
+                const gap=n===4?92:104;
+                put(v,(i-(n-1)/2)*gap,(j-(m-1)/2)*(n===6?260:n===9?216:92),23);
+                P[v].grid=true;P[v].product=n===4?'square':'tall';
+              }
+              P[v].normal=Array(i).fill(1).concat(Array(j).fill(2));
+            });
+          });
+          return;
+        }
+      }
       const choices=layouts(G);
       if(choices.length){
         const style=choices.includes(G.style)?G.style:choices[0];
@@ -216,6 +248,15 @@ const Diagram=(()=>{
       G.xy.forEach(([x,y],i)=>put(i,x,y,r));
     }else if(G.xy){
       G.xy.forEach(([x,y],i)=>put(i,x,y,N===20?14:N===12?17:22));
+    }else if(G.rank===1){
+      if(full){
+        if(N<=2)finite();
+        else {
+          const ids=orbit(P,1);
+          ring(ids,Math.max(174,N*10),24);
+          ids.forEach((v,i)=>{P[v].cycle=1;P[v].normal=Array(i).fill(1)});
+        }
+      }else P.forEach((p,i)=>put(i,Math.sign(p.local[0]||0)*p.local.length*96,0,25));
     }else if(G.rank===3){
       if(full){
         if(N<=2)finite();
@@ -249,6 +290,10 @@ const Diagram=(()=>{
         p.local.reduce((x,c)=>x+(Math.abs(c)===2?-c/2:0),0)*90,21));
     }else spread();
     if(G.depth)return {x:0,y:0,width:1010,height:1010};
+    if(G.rank===1&&full&&N>=3){
+      const span=2*(Math.max(174,N*10)+47);
+      return {x:0,y:0,width:span,height:span};
+    }
     for(const [i,p] of P.entries()){
       for(let j=0;j<i;j++){
         const q=P[j],d=dist(p,q);
@@ -297,7 +342,7 @@ const Diagram=(()=>{
   // This also works in free play and avoids guessing from the order alone.
   function alignedRings(G){
     const P=G.nodes,n=P.length/2;
-    if(!G.full||G.xy||G.rank===3||P[0].cycle!==1||n<3||n>12||!Number.isInteger(n))return false;
+    if(!G.full||G.xy||G.rank!==2||P[0].cycle!==1||n<3||n>12||!Number.isInteger(n))return false;
     const outer=orbit(P,1),inner=outer.map(i=>P[i].next[2]);
     if(outer.length!==n||new Set([...outer,...inner]).size!==2*n)return false;
     const shift=P[inner[0]].next[2]===0?0:n/2;
@@ -362,7 +407,13 @@ const Diagram=(()=>{
           return '<g data-edge="'+i+','+j+','+c+'">'+ringArc(p,q,c,tip,mini,two,angle)+'</g>';
         }
       }
-      if(p.layer!==undefined){
+      if(p.product==='rings'){
+        if(c===2)bend=p.wrap;
+      }else if(p.product==='square'||p.product==='tall'){
+        // Put wraparounds on the outside of each row and column.
+        if(!dy&&Math.abs(dx)>105)bend=Math.sign(dx)*(p.y<0?-1:1)*(p.product==='square'?98:Math.max(112,Math.abs(dx)*.23));
+        if(!dx&&Math.abs(dy)>(p.product==='square'?270:300))bend=Math.sign(dy)*(p.x<0?1:-1)*98;
+      }else if(p.layer!==undefined){
         if(c===2&&p.layer===3)bend=112;
       }else if(aligned){
         if(!two&&Math.hypot(p.x,p.y)<150)bend=P.length>12?112:98;

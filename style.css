@@ -314,7 +314,6 @@ dialog.wide{width:min(94vw,840px)}
 .player #actions button{border:1px solid var(--line)}
 .seq-modes{margin-bottom:12px;gap:6px}
 .seq-modes .active{color:var(--dark);background:var(--mint)}
-.seq-modes select{margin-left:auto;color:var(--muted);background:white;border:1px solid var(--border);padding:6px 3px;font:13px system-ui;border-radius:7px}
 .seq-buttons button{padding:10px 13px;border:1px solid var(--border)}
 .seq-buttons .primary{flex:1;min-width:105px}
 #expanded-player{padding:12px var(--pad);border-top:1px solid var(--line)}
@@ -360,7 +359,6 @@ dialog.wide{width:min(94vw,840px)}
  #landing .directory h2{font-size:19px}
  .seq-buttons button{padding:8px}
  .seq-modes button{padding-inline:6px}
- .seq-modes select{max-width:82px}
  #motion-tools{padding-inline:9px;gap:9px}
 }
 /* Keep edges and vertex outlines legible in the miniature diagrams. */
@@ -423,4 +421,29 @@ dialog .heading .tools{margin-left:auto}
 @media(max-width:600px){
  #triples>div{grid-template-columns:repeat(2,minmax(0,1fr))}
  #legend{gap:5px}#legend svg{width:15px}
+}
+
+/* Keep the two indices on one vertical axis. */
+.scripts{display:inline-grid;vertical-align:baseline;letter-spacing:0}
+.scripts>span{grid-area:1/1;text-align:center}
+.scripts>span:first-child{transform:translateY(.17em)}
+.scripts>span:last-child{transform:translateY(-.13em)}
+#rank-picker{display:flex;gap:5px;align-items:center;margin:0 0 14px;font-size:14px;color:var(--muted)}
+#rank-picker span{margin-right:auto;font-weight:550}
+#rank-picker button{border-color:var(--border);padding:5px 16px}
+#rank-picker [aria-pressed=true]{color:white;background:var(--green);border-color:var(--green)}
+#view-final{border:1px solid #b9dfd8}
+#motion-tools{gap:9px 14px}
+#motion-tools :is(#color-option,#merge-option){color:var(--dark);font-weight:600}
+#motion-tools label:has(input:checked){color:var(--dark)}
+#pace{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:500;color:var(--muted);padding:1px var(--pad) 14px}
+#pace input{flex:1;min-width:52px;max-width:270px;accent-color:var(--green);cursor:pointer}
+#pace output{min-width:38px;color:var(--dark)}
+#board .heading{flex-wrap:wrap}
+#board .heading .tools{flex-wrap:wrap}
+@media(max-width:680px){
+  #board .heading .tools:has(#view-final:not([hidden])){width:100%;margin:0 0 9px}
+  #view-final{margin-right:auto}
+  #board .heading:has(#view-final:not([hidden])){height:auto;padding-top:10px}
+  #pace{gap:6px;font-size:12px}
 }

@@ -52,9 +52,30 @@ for(const t of all.flatMap(t=>t.options).filter(t=>t.shape)){
   Object.assign(G,{style,yaw:22,pitch:16});
   const points=triples.project(G),{pts,depth}=geometry(g,polar).cayley({gens,layout});
   for(const [i,v] of sites.entries()){
-   assert.ok(Math.hypot(points[i][0]+270-pts[v][0],points[i][1]+196-pts[v][1])<1e-8,t.shape+' '+style+' '+i);
+   // Rotate the Explorer's Nauru graph from six o'clock to three.
+   const [x,y]=t.shape==='nauru'?[pts[v][1]-196,270-pts[v][0]]:[pts[v][0]-270,pts[v][1]-196];
+   assert.ok(Math.hypot(points[i][0]-x,points[i][1]-y)<1e-8,t.shape+' '+style+' '+i);
    if(depth)assert.ok(Math.abs(depth[v]-G.depth[i])<1e-8);
   }
  }
  console.log(t.label,'matches Explorer.');
 }
+
+// Match the designated group elements to Explorer independently of their
+// BFS numbering. This checks the position of each labeled site and edge.
+global.Algebra=A;
+const D=require('../graph');
+for(const key of ['C4rtC4','C9rtC3']){
+ const g=E.create(key),group=directory.find(t=>t.key===key);
+ const {pts}=geometry(g,polar).cayley({layout:'auto',gens:g.gens});
+ for(const [index,t] of group.options.entries()){
+  const G=A.graph(A.target(t)),{html}=D.draw(G,t.names);
+  assert.doesNotMatch(html,/NaN|undefined|⁻/);
+  if(index===2)continue; // b is shifted in this presentation
+  for(const p of G.nodes){
+   const v=p.w.reduce((x,c)=>g.step(x,c<0?g.inverse(g.gens[-c-1]):g.gens[c-1]),0);
+   assert.ok(Math.hypot(p.x+270-pts[v][0],p.y+196-pts[v][1])<1e-8,t.id);
+  }
+ }
+}
+console.log('Verified semidirect product layouts and positive powers.');

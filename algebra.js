@@ -2,7 +2,8 @@
 // A word is an array of signed letters. Very large single powers are
 // stored separately and never expanded into letters or graph vertices.
 function makeAlgebra(rank=2) {
-  const dirs=rank===3?[1,2,3,-1,-2,-3]:[1,2,-1,-2], digits='⁰¹²³⁴⁵⁶⁷⁸⁹', subs='₀₁₂₃₄₅₆₇₈₉';
+  if(![1,2,3].includes(rank))throw Error('Choose one, two or three generators.');
+  const dirs=rank===1?[1,-1]:rank===3?[1,2,3,-1,-2,-3]:[1,2,-1,-2], digits='⁰¹²³⁴⁵⁶⁷⁸⁹', subs='₀₁₂₃₄₅₆₇₈₉';
   const sub=n=>[...String(n)].map(c=>subs[c]).join('');
   const sup=n=>[...String(n)].map(c=>c==='-'?'⁻':digits[c]).join('');
   const cyclic=n=>n===1?'{e}':n?'C'+sub(n):'ℤ';
@@ -430,21 +431,50 @@ function makeAlgebra(rank=2) {
     return {name,kind:'mirrors',size:Infinity,periods,key,reason};
   }
 
+  // A single generator has one integer coordinate. Its period is the
+  // gcd of all exponent differences, including powers kept unexpanded.
+  function one(rs){
+    const n=period(rs,1);
+    return {name:cyclic(n),size:n||Infinity,kind:'cyclic',
+      key:w=>mod(w.big?w.n:w.reduce((sum,c)=>sum+c,0),n),
+      reason:n?'The greatest common divisor of the exponent differences is '+n.toLocaleString('en-US')+'. This is the order of the generator.':
+        'No nonzero power is forced to be the identity. The free group on one generator is the infinite cyclic group.'};
+  }
+
   // If one generator occurs once, eliminate it and read all moves
   // (including that generator) in the equivalent two-generator model.
   function three(rs,names){
     if(rs.every(pure)){
       const orders=[1,2,3].map(g=>period(rs,g));
+      const factors=orders.filter(n=>n!==1);
       function key(w){
         const stack=[];
-        for(const c of w){
-          const g=Math.abs(c),x=mod(Math.sign(c)+(stack.at(-1)?.[0]===g?stack.pop()[1]:0),orders[g-1]);
-          if(x)stack.push([g,x]);
+        function push(g,n){
+          if(orders[g-1]===1)return;
+          if(stack.at(-1)?.[0]===g)n+=stack.pop()[1];
+          const k=mod(n,orders[g-1]);
+          if(k)stack.push([g,k]);
         }
+        if(w.big)push(w.g,w.n);
+        else for(const c of w)push(Math.abs(c),Math.sign(c));
         return stack.join();
       }
-      return {name:rs.length?orders.map(cyclic).join(' ∗ '):'F₃',key,size:Infinity,kind:'tree3',
-        reason:'Each power rule only restricts one color. Alternating between colors still gives infinitely many distinct words.'};
+      return {name:!rs.length?'F₃':factors.length?factors.map(cyclic).join(' ∗ '):'{e}',key,
+        size:!factors.length?1:factors.length===1&&factors[0]?factors[0]:Infinity,
+        kind:orders.every(n=>n===0||n===2)?'tree3':'powers3',
+        reason:factors.length<2?'At most one generator survives. Its order is determined by its power relations.':
+          'Each power rule only restricts one color. Alternating between nontrivial factors gives infinitely many distinct words.'};
+    }
+    if(rs.some(w=>w.big))return {name:'',kind:'partial',size:null,rs,
+      reason:'The local search skips large powers in mixed three-generator presentations.'};
+    const commuting=new Set(rs.filter(comm).map(w=>w.slice(0,2).map(Math.abs).sort().join('')));
+    if(commuting.size===3&&rs.every(w=>pure(w)||comm(w))){
+      const periods=[1,2,3].map(g=>period(rs,g));
+      const size=periods.reduce((m,n)=>m*n,1)||Infinity;
+      const factors=periods.filter(n=>n!==1).map(cyclic);
+      return {name:factors.join(' × ')||'{e}',kind:'commuting3',size,
+        key:w=>periods.map((n,i)=>mod(w.reduce((s,c)=>s+(Math.abs(c)===i+1?Math.sign(c):0),0),n)).join(),
+        reason:'All three generators commute. Each exponent can be reduced independently by its period.'};
     }
     for(const rel of rs)for(const g of [3,2,1]){
       if(rel.filter(c=>Math.abs(c)===g).length!==1)continue;
@@ -473,11 +503,11 @@ function makeAlgebra(rank=2) {
   }
   const cache=new Map();
   function solve(rs,names=['a','b']){
-    if(rank===2&&names.length===3)return makeAlgebra(3).solve(rs,names);
+    if(rank!==names.length)return makeAlgebra(names.length).solve(rs,names);
     rs=rs.filter(w=>w.big||w.length);
     const id=names.join()+JSON.stringify(rs);
     if(cache.has(id))return cache.get(id);
-    let M=rank===3?three(rs,names):elementary(rs,names);
+    let M=rank===1?one(rs):rank===3?three(rs,names):elementary(rs,names);
     if(!M){
       const reason=infiniteReason(rs,names);
       if(!reason)M=enumerate(rs);
@@ -490,8 +520,8 @@ function makeAlgebra(rank=2) {
   // Breadth-first words in the labelled regular action. Finite tables
   // and local balls share the same edge representation.
   function graph(M,radius=3,walk=[],old=[]){
-    if(rank===2&&M.rank===3)return makeAlgebra(3).graph(M,radius,walk,old);
-    const maxRadius=M.periods?(M.periods.every(m=>m===3)?5:4):(rank===3||!M.key?3:5);
+    if(M.rank&&M.rank!==rank)return makeAlgebra(M.rank).graph(M,radius,walk,old);
+    const maxRadius=rank===1?16:M.periods?(M.periods.every(m=>m===3)?5:4):(rank===3||!M.key?3:5);
     if(rank===3||!M.key)radius=Math.min(maxRadius,radius);
     const exact=!!M.key,full=exact&&M.size<=128;
     const center=full?[]:walk,key=M.key||partial(M.rs,radius,center);
@@ -523,7 +553,7 @@ function makeAlgebra(rank=2) {
   }
   function asTable(M){
     if(M.table)return M;
-    if(rank===2&&M.rank===3)return makeAlgebra(3).asTable(M);
+    if(M.rank&&M.rank!==rank)return makeAlgebra(M.rank).asTable(M);
     if(!M.key||M.size>128)return;
     return tableModel(graph(M).nodes.map(p=>p.next));
   }
@@ -564,7 +594,7 @@ function makeAlgebra(rank=2) {
     return false;
   }
   function identify(M,library){
-    if(rank===3||M.rank===3||M.size===1)return M.name;
+    if(rank!==2||M.rank!==2||M.size===1)return M.name;
     if(!M.table){
       if(M.kind==='extension'&&M.size<=48&&library.some(t=>t.order===M.size)){
         const table=asTable(M);
@@ -598,17 +628,17 @@ function makeAlgebra(rank=2) {
     const w=rs[i],rest=rs.filter((_,j)=>i!==j),other=solve(rest,names);
     let status='Unknown';
     if(!w.big&&!w.length)status='Redundant';
-    else if(other.key&&other.key(w)!==undefined)status=other.key(w)===other.key([])?'Redundant':'Needed';
+    else if(other.key&&(!w.big||rank!==3||other.table||['tree3','powers3'].includes(other.kind))&&other.key(w)!==undefined)status=other.key(w)===other.key([])?'Redundant':'Needed';
     else if(M.size&&M.size!==Infinity&&other.size===Infinity)status='Needed';
     else {
-      const L=lattice(rest);
-      if(L.key(w)!==L.key([]))status='Needed';
+      const L=rank===2&&lattice(rest);
+      if(L&&L.key(w)!==L.key([]))status='Needed';
       else if(!w.big&&rest.some(v=>!v.big&&v.length===w.length&&[v,inv(v)].some(a=>a.some((_,k)=>w.every((x,j)=>x===a[(k+j)%a.length])))))status='Redundant';
     }
     return {status,size:other.size,name:identify(other,library),reason:other.reason};
   }
   function inspect({rows,names,radius,walk,old,library=[],goal,checks=true,pending=[]}){
-    if(rank===2&&names.length===3)return makeAlgebra(3).inspect({rows,names,radius,walk,old,checks:false,pending});
+    if(rank!==names.length)return makeAlgebra(names.length).inspect({rows,names,radius,walk,old,checks,pending});
     const rs=rows.filter(r=>!r.off).map(r=>r.rel);
     const M=solve(rs,names);
     const match=goal&&M.size===goal.order&&rs.every(w=>target(goal).key(w)===0);

@@ -34,7 +34,7 @@ const Triples=(()=>{
     if(shape==='cube')return sites.map(x=>point(([0,1,3,2][x%4]+.5)*Math.PI/2,x<4?195:91));
     if(shape==='nauru')return sites.map(w=>{
       const i=nauru.indexOf(w.join(''));
-      return point((i%12)*Math.PI/6,i<12?164:308);
+      return point((i%12-9)*Math.PI/6,i<12?164:308);
     });
     if(shape==='permutahedron')return sites.map(([a,b,c,d])=>
       point(Math.atan2(a-b,c-d),[78,155,238,313,442][a+b-3]));
