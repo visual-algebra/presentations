@@ -86,7 +86,13 @@ for(const t of groups.find(g=>g.id==='2o').options){
  assert.equal(M.key(involutions[0].w),M.key(z));
  const quotient=A.target({...t,order:24,rules:t.rules.concat('a4')});
  assert.ok(A.isomorphic(quotient,A.target(groups.find(g=>g.id==='s4'))));
- diagram.preview(G,t.names);
+ const {html}=diagram.draw(G,t.names);
+ assert.equal((html.match(/fill="#163ff1"/g)||[]).length,48);
+ let vertex=0;
+ for(let k=0;k<8;k++){
+  assert.deepEqual(G.nodes[vertex].normal,Array(k).fill(1));
+  vertex=G.nodes[vertex].next[1];
+ }
  assert.equal(new Set(G.nodes.map(p=>[p.x,p.y].join())).size,48);
  for(const p of G.nodes){
   const q=z.reduce((v,c)=>G.nodes[v.next[c]],p);

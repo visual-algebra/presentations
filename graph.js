@@ -86,10 +86,19 @@ const Diagram=(()=>{
       const red=orbit(P,1);
       const sites=[[[],540,0],...rows].flatMap(([w,R,t])=>red.map((v,j)=>[walk(v,w),R,t+j]));
       if(new Set(sites.map(s=>s[0])).size!==N)return false;
+      red.forEach((v,j)=>P[v].normal=Array(j).fill(1));
       for(const [v,R,t] of sites){
-        put(v,...xy(R,-tau*t/8),24);
+        // Turn the innermost octagon slightly so the curved blue chords
+        // cross the opposite red arcs halfway between their endpoints.
+        const turn=R===80?({6:.15,4:-.15,3:0})[m]:0;
+        put(v,...xy(R,-tau*t/8+turn),R===80?21:24);
         P[v].solid=true;
         P[v].cycle=1;
+      }
+      for(const e of E){
+        const radius=i=>Math.round(Math.hypot(P[i].x,P[i].y));
+        if(e.c===2&&radius(e.i)+radius(e.j)===252)e.bend=28;
+        else e.bend=0;
       }
       return true;
     }
@@ -471,7 +480,8 @@ const Diagram=(()=>{
     const box=layout(G),parallel=new Set(E.map(e=>[Math.min(e.i,e.j),Math.max(e.i,e.j),e.c].join()));
     if(portraits[G.shape]&&G.style==='Portrait'&&!G.paint)
       return portraits.render(G,portraits[G.shape],mini,labels,box,p=>vertexLabel(p,names));
-    const aligned=alignedRings(G),tip=mini?Math.max(26,box.height*(portraits[G.shape]||P.length===48&&P[0].solid ? .032 : .071)):13;
+    const octagonal=P.length===48&&P[0].solid&&P[0].cycle===1;
+    const aligned=alignedRings(G),tip=mini?Math.max(26,box.height*(portraits[G.shape]||octagonal ? .032 : .071)):13;
     if(aligned){
       Object.assign(box,{x:0,y:0,width:510,height:510});
       for(const p of P){
@@ -491,7 +501,9 @@ const Diagram=(()=>{
       P.forEach(p=>p.r=r);
     }
     let extraX=0,extraY=0;
-    const arcs=E.map(edge=>{
+    // Draw blue first so red cycles remain continuous at crossings.
+    const edges=octagonal?[...E].sort((a,b)=>b.c-a.c):E;
+    const arcs=edges.map(edge=>{
       const {i,j,c,two}=edge;
       const p=P[i],q=P[j];
       if(i===j)return '<g data-edge="'+i+','+j+','+c+'">'+loop(p,c,G.rank,mini)+'</g>';
@@ -534,6 +546,9 @@ const Diagram=(()=>{
       }else if(G.rank===3&&E.some(e=>e.c!==c&&Math.min(e.i,e.j)===Math.min(i,j)&&Math.max(e.i,e.j)===Math.max(i,j))){
         const same=E.filter(e=>Math.min(e.i,e.j)===Math.min(i,j)&&Math.max(e.i,e.j)===Math.max(i,j));
         bend=(i<j?1:-1)*(same.findIndex(e=>e.c===c)-(same.length-1)/2)*100;
+      }else if(octagonal){
+        // Preserve the layout’s clearance instead of using a generic detour.
+        bend=edge.bend;
       }else if(p.band&&q.band!==p.band)bend=d>150?94:0;
       else if(p.band===210&&d>250)bend=Math.sign(dx*p.y-dy*p.x)*62;
       else if(parallel.has([Math.min(i,j),Math.max(i,j),3-c].join()))bend=(i<j?1:-1)*(c===1?1:-1)*Math.min(63,d*.42);
