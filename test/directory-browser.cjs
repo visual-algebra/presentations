@@ -15,7 +15,7 @@ const {pathToFileURL}=require('node:url');
   await page.goto(url);await dir();
   assert.equal(await page.locator('.all-groups button').count(),104);
   await click('#show-triples');
-  assert.equal(await page.locator('#triples a').count(),33);
+  assert.equal(await page.locator('#triples a').count(),47);
   await shot('all3');
   await page.locator('#triples a').nth(15).scrollIntoViewIfNeeded();await shot('more3');
   await page.locator('#triples a').last().scrollIntoViewIfNeeded();await shot('last3');
@@ -45,7 +45,7 @@ const {pathToFileURL}=require('node:url');
    }
   }
   await dir();
-  await page.fill('#find-group','DQ16');assert.equal(await page.locator('#triples a').count(),1);
-  assert.deepEqual(errors,[]);console.log('Verified 104 groups, 33 triple diagrams, cyclic choices and new playback on '+url);
+  await page.fill('#find-group','DQ16');assert.equal(await page.locator('#triples a').count(),7);
+  assert.deepEqual(errors,[]);console.log('Verified 104 groups, 47 triple diagrams, cyclic choices and new playback on '+url);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

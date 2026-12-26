@@ -91,14 +91,16 @@
     return '<svg viewBox="'+[b.x-b.width/2,b.y-b.height/2,b.width,b.height].join(' ')+'" aria-hidden="true">'+html+'</svg>';
   };
   function preview(t){
-    if(t.cyclic)t=t.options[0];
+    if(t.cyclic||['a4xc2','sl23'].includes(t.id))t=t.options[0];
     const G=A.graph(A.target(t));
-    if(t.shape)Triples.mark(G,t);
+    if(t.id==='c6xc2/2')G.style='Rings';
+    if(t.shape||t.portrait)Triples.mark(G,t);
     return thumb(G,t.names);
   }
   const choicesFor=t=>t.options.length+(t.options.length===1?' choice':' choices');
   function groupCard(t){
-    return btn('choose-series',preview(t)+'<b>'+groupName(t.name)+'</b><small>Order '+t.order+' · '+choicesFor(t)+'</small>','group-choice','data-key="'+t.id+'"');
+    const star={d4xc3:'Inner ↻ 5',d3xc4:'Inner ↺ 5'}[t.id];
+    return btn('choose-series',preview(t)+'<b>'+groupName(t.name)+'</b><small>Order '+t.order+' · '+(star||choicesFor(t))+'</small>','group-choice','data-key="'+t.id+'"');
   }
   function landing(){
     if($('#landing').childElementCount)return;
@@ -116,6 +118,7 @@
       action('free','Free play','Choose one, two or three generators and add your own relations.',free)+
       action('collapse','Collapse to {e}','How can two generators both disappear?',mini('trivial'))+
       action('mystery','Hidden groups','Recognize a familiar group in an unfamiliar presentation.',mini('q8'))+
+      action('cabley','Cabley diagrams','See S₄ and A₅ through the eyes of Douglas Hofstadter and Francisco Lara-Dammer.',preview(sequenceList.find(t=>t.id==='a5/4')))+
       action('example','More experiments','Explore an infinite grid or ten million vertices.',mini('c9'))+'</section>'+
       '<div class="home-right"><section class="panel"><h2>Cayley or not?</h2>'+
       action('regular','Test regularity','Trace matching paths from different starts. What happens if a local equation holds everywhere?',petersen)+'</section>'+
@@ -129,15 +132,15 @@
       '<b>'+groupName(s.title)+'</b><small>'+s.label+'</small></a>';
     modal('Choose a group','<div class="group-search"><input type="search" id="find-group" aria-label="Find a group" placeholder="Search by name, order or graph"><span id="matches"></span></div>'+
       '<section id="triples"><h3>Three generators<button type="button" id="show-triples" class="link" aria-expanded="false"></button></h3><div></div></section>'+
-      '<div class="all-groups">'+sorted.map(groupCard).join('')+'</div>',true);
+      '<h3>All groups</h3><div class="all-groups">'+sorted.map(groupCard).join('')+'</div>',true);
     const field=$('#find-group'),cards=all('.all-groups .group-choice');
     const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/[×⋊]/g,'x').replace(/[^a-z0-9]/g,'');
     field.oninput=()=>{
       const q=normalize(field.value);
       let count=0;
       sorted.forEach((t,i)=>{
-        const aliases={c4xv4:'C4xC2xC2 C4xC22',c6xv4:'C6xC2xC2 C6xC22',c8xv4:'C8xC2xC2 C8xC22',d3xv4:'D3xC2xC2 D3xC22',c3x3:'C3xC3xC3',c2x3:'C2xC2xC2',s4:'truncated cube truncated octahedron rhombicuboctahedron',a4:'truncated tetrahedron cuboctahedron',dic6xc2:'Dic6xC2',dic8:'Q16',q32:'Dic16',d3:'S3',sl23:'SL2Z3 binary tetrahedral'};
-        const ok=!q||(+q===t.order)||(!/^\d+$/.test(q)&&[t.name,t.key,aliases[t.id],...t.options.filter(s=>s.shape).map(s=>s.label)].some(x=>x&&normalize(x).includes(q)));
+        const aliases={c4xv4:'C4xC2xC2 C4xC22',c6xv4:'C6xC2xC2 C6xC22',c8xv4:'C8xC2xC2 C8xC22',d3xv4:'D3xC2xC2 D3xC22',c3x3:'C3xC3xC3',c2x3:'C2xC2xC2',s4:'Douglas Hofstadter cabley truncated cube truncated octahedron rhombicuboctahedron',a5:'Francisco Lara-Dammer triangles decagons',a4:'truncated tetrahedron cuboctahedron',a4xc2:'truncated cube',dic6xc2:'Dic6xC2',dic8:'Dic8',q32:'Dic16',d3:'S3',sl23:'SL2Z3 binary tetrahedral'};
+        const ok=!q||(+q===t.order)||(!/^\d+$/.test(q)&&[t.name,t.key,aliases[t.id],...t.options.filter(s=>s.shape||s.portrait).map(s=>s.label)].some(x=>x&&normalize(x).includes(q)));
         cards[i].hidden=!ok;if(ok)count++;
       });
       const toggle=$('#show-triples'),expanded=toggle.getAttribute('aria-expanded')==='true';
@@ -160,7 +163,7 @@
   function chooseSeries(t){
     const choices=t.options.map((s,i)=>{
       const rels=s.rules.flatMap(r=>A.parse(r,s.names)).map(r=>eq(r,s.names,t.identity));
-      const art=t.cyclic||s.shape||['s4','a4','a5','sl23'].includes(t.id)?preview(s):'<span class="num">'+(i+1)+'</span>';
+      const art=t.cyclic||s.shape||['s4','a4','a5','sl23','a4xc2'].includes(t.id)?preview(s):'<span class="num">'+(i+1)+'</span>';
       return '<a href="#player/'+s.id+'" class="sequence-choice">'+art+'<span><b>'+s.label+'</b>'+math('⟨'+s.names.join(', ')+' | '+rels.join(', ')+'⟩')+'</span><span>→</span></a>';
     }).join('');
     modal(t.name+' · Choose a presentation','<div class="picker-header">'+preview(t)+'<span>Order '+t.order+' · '+choicesFor(t)+'<br>'+btn('groups','Change group','link')+'</span></div>'+choices);
@@ -196,7 +199,7 @@
     const done=at===rows.length;
     const manual=playMode==='manual',wait=busy?'disabled':'';
     return '<div class="seq-buttons">'+
-      btn('previous',icon('undo',16)+' Undo','',''+(!at?'disabled':''))+
+      btn('previous',icon('undo',16)+' Undo relation','','title="Reverse the last relation" '+(!at?'disabled':''))+
       (manual?btn('next',done?'Finished':'Next relation →','primary',done?'disabled':wait):
         btn('autoplay',playing?'Ⅱ Pause':icon('play',15)+(done?' Play again':at?' Resume':' Play'),'primary',playing?'':wait))+
       btn('rewind',icon('reset',15),'','title="Start over" aria-label="Start over" '+(!at?'disabled':''))+'</div>';
@@ -241,9 +244,57 @@
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;
   }
+  function graphCollection(tab){
+    const card=(id,caption)=>{
+      const t=sequenceList.find(t=>t.id===id);
+      return '<a class="task" href="#player/'+id+'">'+preview(t)+'<b>'+groupName(t.title)+'</b><small>'+
+        (caption||t.label)+'</small></a>';
+    };
+    if(tab==='cabley'){
+      const pair=(left,right)=>'<div class="grid portraits">'+[left,right].map(([id,label])=>
+        card(id,label).replace('#player/'+id+'"','#player/'+id+'/graph"')).join('')+'</div>';
+      return '<h3>Douglas Hofstadter’s “cabley diagrams”</h3>'+
+        '<p>In Bologna, Doug noticed that a whole coset could travel together along a bundle of parallel edges. He called these bundles cables. Follow the twelve green strands in the first drawing, then look for bundles of four in both.</p>'+
+        pair(['s4/9','Two triangles · A₄ and its other coset'],['s4/10','Six copies of the Klein four-group'])+
+        '<h3>In memory of Francisco Lara-Dammer</h3>'+
+        '<p>In Doug’s class at Indiana University, Francisco drew the sixty elements of A₅ against a night sky. Pick a decagon or a triangle. Where do its edges go? The strands fan out. A₅ has no nontrivial proper normal subgroup.</p>'+
+        pair(['a5/4','Six decagons'],['a5/5','Twenty triangles'])+
+        '<p>Open a drawing to walk its edges. Choose <b>Back to step 0</b> on a first visit to build it from the free group.</p>';
+    }
+    if(tab==='diquaternion'){
+      const pairs=groupFor('dq8').options.map((t,i)=>card(t.id)+card('dq16/'+i)).join('');
+      return '<p>Compare the two groups one row at a time. Start with the three involutions. How many red and blue steps make a half-turn? Which green moves stay the same?</p>'+
+        '<div class="grid targets paired">'+pairs+'</div>';
+    }
+    const section=(title,examples)=>'<h3>'+title+'</h3><div class="grid targets">'+examples.map(([id,label])=>card(id,label)).join('')+'</div>';
+    const solids=[
+      ['c4/0','Tetrahedron'],['v4/3','Tetrahedron'],['c6/3','Octahedron'],
+      ['c2x3/0','Cube'],['d4/0','Cube'],['c4xc2/0','Cube'],
+      ['a4/0','Truncated tetrahedron'],['a4/1','Cuboctahedron'],['s4/4','Rhombicuboctahedron'],
+      ['s4/0','Truncated cube'],['a4xc2/5','Truncated cube'],['s4/3','Truncated octahedron'],
+      ['s4/7','Truncated octahedron · permutahedron'],['s4xc2/3','Truncated cuboctahedron · 3D'],
+      ['a5/0','Truncated dodecahedron'],['a5/5','Truncated dodecahedron · Francisco Lara-Dammer'],['a5/1','Icosidodecahedron'],['a5/3','Truncated icosahedron']
+    ];
+    const prisms=[],antiprisms=[];
+    for(let n=3;n<=16;n++){
+      if(n!==4){
+        const label=n+'-gonal prism';
+        prisms.push(['d'+n+'/0',label]);
+        if(n%2)prisms.push(['c'+(2*n)+'/'+(n===3?0:4),label]);
+        else prisms.push(['c'+n+'xc2/'+(n===6?2:0),label]);
+        if(n===8||n===12)prisms.push([n===8?'d4xc2/3':'d3xv4/3',label]);
+      }
+      if(n>=4)antiprisms.push([n===6?'torus/5':'c'+(2*n)+'/2',n+'-gonal antiprism']);
+    }
+    return '<p>Each picture uses the vertices and edges of a convex polyhedron. Choose a presentation to build it. Compare the two truncated cubes. Which triangles change direction?</p>'+
+      section('Platonic and Archimedean solids',solids)+section('Prisms',prisms)+section('Antiprisms',antiprisms);
+  }
   function gallery(tab){
-    const isExplore=['collapse','mystery','regular','example'].includes(tab);
-    const menu=isExplore?[['collapse','Collapse to {e}'],['mystery','Hidden groups'],['regular','Cayley or not?'],['example','More experiments']]:[['build','Build a target'],['trim','Remove relations']];
+    const collection=['polyhedra','diquaternion','cabley'].includes(tab);
+    const isExplore=collection||['collapse','mystery','regular','example'].includes(tab);
+    const menu=isExplore?[['collapse','Collapse to {e}'],['mystery','Hidden groups'],['regular','Cayley or not?'],['cabley','Cabley diagrams'],['polyhedra','Polyhedra'],['diquaternion','Diquaternion groups'],['example','More experiments']]:[['build','Build a target'],['trim','Remove relations']];
+    const tabs='<div class="tabs">'+menu.map(([k,v])=>btn(k,v,tab===k?'active':'')).join('')+'</div>';
+    if(collection){modal('Explore',tabs+graphCollection(tab),true);return}
     const list=lists[tab];
     const intro={
       collapse:'Each presentation gives the trivial group. Add the equations in any order. Can you explain why both generators disappear?',
@@ -269,7 +320,7 @@
       }
       return '<a class="task" href="#'+key+'">'+(done?'<span class="done">✓ Solved</span>':'')+inside+'</a>';
     }).join('');
-    modal(isExplore?'Explore':'Challenges','<div class="tabs">'+menu.map(([k,v])=>btn(k,v,tab===k?'active':'')).join('')+'</div><p>'+intro+'</p><div class="grid '+(['build','regular'].includes(tab)?'targets':'')+'">'+cards+'</div>',true);
+    modal(isExplore?'Explore':'Challenges',tabs+'<p>'+intro+'</p><div class="grid '+(['build','regular'].includes(tab)?'targets':'')+'">'+cards+'</div>',true);
   }
   function syntax(){
     const [a,b]=names;
@@ -288,7 +339,7 @@
   function help(){
     const colors='<h3>Highlight merges</h3><p>During an animated collapse, vertices that are about to merge light up in matching colors. The colors last for one step. Use Replay to watch again.</p><h3>Color nodes</h3><p>Color each word by its endpoint in the selected group. In D₃, for example, both directions of a flip lead to the same blue vertex. Choose a color to follow the vertices that will merge. Turn on Original words to see how different paths reach that element.</p>';
     if(mode==='player'){
-      modal('Play a presentation','<p>Select a presentation and drag its equations into order, or use the arrows. Manual advances one relation at a time. Animate plays the sequence. Adjust the pause above the graph without changing how fast the vertices move. View Cayley graph shows the final graph without changing your step.</p><p>Undo pauses playback and removes the last applied relation. You can rearrange any remaining steps. Reset returns to the free group with your chosen order.</p><p>Gold marks the identity. Mint marks your current vertex. Try walking before a collapse, then follow the same word in the new graph.</p>'+colors);return;
+      modal('Play a presentation','<p>Select a presentation and drag its equations into order, or use the arrows. Manual advances one relation at a time. Animate plays the sequence. Adjust the pause above the graph without changing how fast the vertices move. View Cayley graph shows the final graph without changing your step.</p><p>Undo relation pauses playback and reverses the last step. Turn on Animate collapse to watch the vertices separate. Zoom and walk controls are independent. You can rearrange any remaining steps. Reset returns to the free group with your chosen order.</p><p>Gold marks the identity. Mint marks your current vertex. Try walking before a collapse, then follow the same word in the new graph.</p>'+colors);return;
     }
     if(mode==='regular'){
       modal('The regularity test','<p>Read products from '+direction()+'. Every colored line without an arrow goes both ways. The numbers identify vertices in the original diagram.</p>'+
@@ -331,6 +382,7 @@
     if(home){
       id=null;activity=null;goal=null;mode='home';model=null;landing();
       all('nav button').forEach(b=>b.classList.remove('active'));
+      if(kind==='explore'&&['cabley','polyhedra','diquaternion'].includes(group))gallery(group);
       return;
     }
     const rank=group==='1'||group==='3'?+group:2;
@@ -347,7 +399,7 @@
     Diagram.setIdentity(identity);
     target=goal?A.target(goal):mode==='player'?A.target(item):null;
     resetColors();
-    view=mode==='build'?'target':mode==='regular'?'both':'mine';
+    if(item?.id==='c6xc2/2')layoutStyle='Rings';    view=mode==='build'?'target':mode==='regular'?'both':'mine';
     $('#board').classList.toggle('study',mode==='regular');
     $('#board h2').textContent=mode==='regular'?'Regularity test':'Cayley graph';
     inspectRow=mode==='regular'?names.length:0;start=0;fibers=false;
@@ -432,7 +484,17 @@
   function restore(i){
     if(!log[i])return;
     pauseSequence();
-    resetInput();fibers=false;at=i;rows=log[at].rows;walk=[];solve(false);
+    let animate=false,quotient;
+    if(model&&!busy&&Math.abs(i-at)===1&&motionMerge.checked&&view!=='target'){
+      const before=active(rows),after=active(log[i].rows);
+      const subset=(a,b)=>a.every(r=>b.some(s=>eq(r)===eq(s)));
+      if(before.length>after.length&&subset(after,before)){
+        quotient={rows,walk,radius:model.graph.radius};
+        animate=true;
+      }else if(before.length<after.length&&subset(before,after))animate=true;
+    }
+    resetInput();fibers=false;at=i;rows=log[at].rows;walk=[];
+    solve(animate,false,false,quotient);
   }
   function background(data,receive){
     const ticket=++seq;
@@ -462,10 +524,10 @@
       },4000);
     }catch{fallback()}
   }
-  function solve(animate,refresh=false,moving=false){
+  function solve(animate,refresh=false,moving=false,quotient){
     if(mode==='player'&&!refresh)view='mine';
     const old=model?.graph;
-    const prev=(animate||moving)&&old?old.nodes.map(p=>p.w):[];
+    const prev=(animate||moving)&&old&&!quotient?old.nodes.map(p=>p.w):[];
     busy=true;
     if(!refresh){
       $('#group').textContent='Checking presentation…';
@@ -478,7 +540,7 @@
     if(depth===null){
       depth=active(rows).length<=3?2:!activity||['octahedral','nauru'].includes(activity.shape)?4:3;
     }
-    background({rows,names,walk,radius:depth,old:prev,library:C.library,goal,checks:!refresh&&(names.length!==3||mode==='free'),pending},m=>{
+    background({rows,names,walk,radius:depth,old:prev,quotient,library:C.library,goal,checks:!refresh&&(names.length!==3||mode==='free'),pending},m=>{
       busy=false;
       if(refresh&&model)m.tests=model.tests;
       if(mode==='player'&&Triples.mark(m.graph,activity))m.name=activity.title;
@@ -489,7 +551,7 @@
       model=m;
       log[at].summary={name:m.name,size:m.size,reason:m.reason};
       for(const {i,summary} of m.previous)log[i].summary=summary;
-      if(!refresh)replay=prev.length&&m.graph.map.some(i=>i>=0)?{old,next:m.graph}:null;
+      if(!refresh)replay=old&&(m.graph.split||m.graph.map).some(i=>i>=0)?{old,next:m.graph}:null;
       else replay=null;
       renderEditor();outcome();history();draw(!moving);
       const duration=animate&&motionMerge.checked?play():0;
@@ -678,6 +740,7 @@
   function draw(reset=false){
     if(!model)return;
     if(reset){zoom=1;pan=[0,0]}
+    $('[data-action=labels]').hidden=false;
     if(mode==='regular'){studyDraw();return}
     $('#switch').hidden=!goal;
     $('#switch').innerHTML=goal?[['mine','Your graph'],['target','Target · '+goal.name],['both','Both']].map(([k,v])=>btn(k,v,view===k?'active':'')).join(''):'';
@@ -725,9 +788,23 @@
     $('#caption').textContent=G.depth?'Drag to rotate · 12 squares, 8 hexagons, 6 octagons':detail+(G.edges.some(e=>e.two)?' · Lines without arrows go both ways':'');
     const w=targetOnly?targetWalk:walk;
     const here=G.nodes[G.here];
-    const word=fmt(w),short=here?Diagram.vertexLabel(here,names,G.here===G.home):word;
-    $('#walk').innerHTML='<h3>'+(targetOnly?'Walk target':'Walk')+'</h3><div class="walk-keys">'+names.flatMap((_,i)=>[i+1,-i-1]).map(c=>btn('step',math(fmt([c])),['red','blue','green'][Math.abs(c)-1],'data-index="'+c+'"')).join('')+
-      ic('back','back','Undo last move',w.length?'':'disabled')+btn('home','Reset walk','',w.length?'':'disabled')+'</div>'+
+    const art=G.style!=='Words'&&!G.paint&&Portraits[G.shape];
+    const colors=art?.colors||['#df2621','#163ff1','#259403'];
+    const palette=art?.symbols?['#cf2150','#0078c3','#555c69']:colors;
+    const keys=art?.symbols&&G.shape==='triangles'?['#697382','#298400']:palette;
+    all('#legend path').forEach((path,i)=>{
+      path.setAttribute('stroke',keys[i]);
+      path.setAttribute('d',art&&G.nodes[0].next[i+1]===G.nodes[0].next[-i-1]?'M1 7H28':'M1 7H26M20 2l8 5-8 5');
+    });
+    if(G.shape==='heisenberg')$('#caption').textContent='c = '+fmt([-2,-1,2,1])+' is central. In Center view a third turn multiplies by c.';
+    $('[data-action=labels]').hidden=!!art?.symbols;
+    if(art?.symbols)$('#caption').textContent='Francisco Lara-Dammer · Orders 2 (rectangle), 3 (triangle), 5 (pentagon or star) · Choose Words for labels';
+    if(art?.names)$('#caption').textContent='Douglas Hofstadter · The green and blue edges within each quartet show '+fmt([2,3,2])+' and '+fmt([3,2,3,2])+'.';
+    const products=art?.names?Portraits.products.map((v,i)=>btn('product',math(fmt(v)),'',
+      'data-index="'+i+'" style="color:'+(i?'#126cc7':'#06774a')+';background:white"')).join(''):'';
+    const word=fmt(w),short=art?.names?art.names[G.sites[G.here]]:here?Diagram.vertexLabel(here,names,G.here===G.home):word;
+    $('#walk').innerHTML='<h3>'+(targetOnly?'Walk target':'Walk')+'</h3><div class="walk-keys">'+names.flatMap((_,i)=>[i+1,-i-1]).map(c=>btn('step',math(fmt([c])),['red','blue','green'][Math.abs(c)-1],'data-index="'+c+'"'+(art?' style="color:'+keys[Math.abs(c)-1]+';background:white"':'' ))).join('')+
+      products+ic('back','back','Undo last move',w.length?'':'disabled')+btn('home','Reset walk','',w.length?'':'disabled')+'</div>'+
       '<div class="path">'+(w.length?'Path '+math(word)+(word!==short?' = '+math(short):''):'Start at '+math(short)+' or select a vertex')+'</div>'+
       (w.length&&!$('#entry').hidden&&(!goal||targetOnly&&word!==short)?btn('capture',goal?'Use relation':'Close this path','tint'):'');
   }
@@ -839,7 +916,7 @@
     if(!replay||view==='target'||view==='source'||replay.next!==model.graph)return;
     return Motion.morph(plots.find(p=>!p.original),replay.old,names,labels,false,highlight.checked&&mode!=='regular');
   }
-  function move(w,isGoal=view==='target'){
+  function move(w,isGoal=view==='target',product){
     if(w.length>128||!model)return;
     const old=isGoal?targetWalk:walk;
     const G=plots.find(p=>!!p.isGoal===isGoal)?.G;
@@ -855,7 +932,7 @@
       let common=0;
       while(common<w.length&&common<old.length&&w[common]===old[common])common++;
       const letters=A.inv(old.slice(common)).concat(w.slice(common));
-      Motion.travel(plots.find(p=>!!p.isGoal===isGoal),origin,letters);
+      Motion.travel(plots.find(p=>!!p.isGoal===isGoal),origin,letters,product);
     }
   }
   function pathTo(G,i){
@@ -972,7 +1049,7 @@
     if(e.target.closest('#dialog a'))dialog.close();
     const b=e.target.closest('[data-action]');if(!b||b.disabled)return;
     const x=b.dataset.action,i=+b.dataset.index;
-    if(Object.hasOwn(lists,x)){gallery(x);return}
+    if(Object.hasOwn(lists,x)||x==='polyhedra'||x==='diquaternion'||x==='cabley'){gallery(x);return}
     if(['mine','target','both','source'].includes(x)){view=x;draw(true);return}
     switch(x){
       case 'go-back':
@@ -1044,6 +1121,9 @@
       case 'fit':zoom=1;pan=[0,0];applyView();break;
       case 'more':case 'less':
         if(!busy){radius=model.graph.radius+(x==='more'?1:-1);solve(false,true)}break;
+      case 'product':
+        if(!busy)move((view==='target'?targetWalk:walk).concat(Portraits.products[i]),view==='target',i+4);
+        break;
       case 'home':case 'back':case 'step':
         if(!busy){const w=view==='target'?targetWalk:walk;move(x==='step'?w.concat(i):x==='back'?w.slice(0,-1):[])}break;
     }

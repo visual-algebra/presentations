@@ -60,6 +60,7 @@ function sequences(catalog){
       add('Two paths to a cube','a3=b3,b3,ab=ba');
     }
     for(const version of t.versions||[])add(...version);
+    if(t.id==='sl23')options[0].label='Two generators of order six';
     // Keep the existing numeric links for alternative generating pairs.
     // A direct product of coprime cyclic factors gives independent rings.
     const cyclic=/^C\d+$/.test(t.key)||['c6','torus'].includes(t.id);
@@ -94,6 +95,7 @@ function sequences(catalog){
             preferred=options.at(-1);
           }
         }
+        if(n===12)add('Hexagonal antiprism','a=b2,a6');
         options.splice(options.indexOf(preferred),1);options.unshift(preferred);
       }
     }
@@ -196,6 +198,28 @@ function sequences(catalog){
   pauli('dqSplit','A copy of C₄ × C₂','abc','a4,b2,c2,bab=a^-1,ac=ca,(bc)2=a2',
     'Red and green commute. What does conjugation by the blue generator do to each of them?');
 
+  function larger(shape,label,letters,rules,hint){triple('dq16',shape,label,letters,rules,hint)}
+  larger('DQ16','A commuting product','yxz','y2,x2,z2,(yx)4=(zx)2,yxz=zyx',
+    'Why does moving z past yx force the eighth power of yx to be trivial?');
+  larger('DQ16','The order-eight rim','yxz','y2,x2,z2,(yx)8,(zx)2=(yx)4,yxz=zyx',
+    'Leave out the order-eight relation. Does the graph change?');
+  larger('dq16Quaternion','Q₁₆ and a reflection','rsf','r8,f2,r4=s2,rsr=s,frf=r^-1,fsf=s^-1',
+    'Start with Q₁₆. Compare the green step with the reflection in DQ₈.');
+  larger('dq16Quaternion','Two more involutions','rsf','r4=s2,rsr=s,f2,(fr)2,(fs)2',
+    'Can you recover the order of r from the first two equations?');
+  larger('dq16Fixed','Fix the order-eight generator','ijt','i4=j2,iji=j,t2,it=ti,tjt=j^-1',
+    'Compare the red and blue directions on opposite sides of a green edge.');
+  larger('dq16PhaseQ','Q₁₆ and a central fourth root','ijz','i4=j2,iji=j,z2=i4,iz=zi,jz=zj',
+    'Which power of the red generator equals the square of each of the others?');
+  larger('dq16PhaseD','D₈ and a central fourth root','rfz','r8,f2,frf=r^-1,z2=r4,rz=zr,fz=zf',
+    'Compare the green square with the half-turn of the octagon.');
+  larger('dq16PhaseXY','Two flips and a phase','xyz','x2,y2,(xy)4=z2,xz=zx,yz=zy',
+    'How far around the rim do two green steps take you?');
+  larger('dq16PhaseXY','Two paths around the rim','xyz','x2,y2,z4,(xy)2=z2(yx)2,xz=zx,yz=zy',
+    'Walk four edges in opposite directions. What joins the two endpoints?');
+  larger('dq16Split','A copy of C₈ × C₂','abc','a8,b2,c2,bab=a^-1,ac=ca,(bc)2=a4',
+    'Which red steps compensate for exchanging the two involutions?');
+
   addSet('C3rtD3','C₃ ⋊ D₃',18,'rcf','Two inverted cycles','r3,c3,f2,rc=cr,frf=r2,fcf=c2',[
     ['Reflected steps','r3,c3,f2,(rf)2,(cf)2,rc=cr'],
     ['Conjugation','r3,c3,f2,fr=r^-1f,fc=c^-1f,rc=cr']
@@ -212,6 +236,39 @@ function sequences(catalog){
         ['Inversion and a diagonal','a3,b2,(ab)'+n+',c2,ac=ca,(bc)2']
       ],'Follow the green edges between the two copies of the rotation group.',key==='S4xC2'?'prism':key);
   }
+  const cubeProduct=groups.find(t=>t.id==='a4xc2');
+  for(const [label,rules] of [
+    ['Truncated cube','a3,b2,(aba^-1b)2'],
+    ['Truncated cube · central half-turn','a3,b2,(ab)6,(ab)3a=a(ab)3']
+  ]){
+    cubeProduct.options.push({id:'a4xc2/'+cubeProduct.options.length,groupId:'a4xc2',title:cubeProduct.name,
+      order:24,label,names:['a','b'],rules:rules.split(',')});
+  }
+  // Put the geometric choices first without renumbering saved links.
+  for(const [id,first] of [['a4xc2',[5,6]],['sl23',[6,7]]]){
+    const g=groups.find(t=>t.id===id);
+    g.options=[...first.map(i=>g.options[i]),...g.options.filter((_,i)=>!first.includes(i))];
+  }
+  triple('sl23','slTriangle','Binary triangle (3, 3, 2)','abc','a3=b3,b3=c2,c2=cab',
+    'Which single element is reached by all three powers? What happens when you make it the identity?');
+  triple('sl23','slQuaternion','Q₈ rotated by a third turn','abc','a4,c3,b2=a2,bab^-1=a^-1,cac^-1=b,cbc^-1=ab',
+    'Build the quaternion subgroup first. Conjugation by c cycles a, b and ab.');
+  triple('v4','tetrahedron','Tetrahedron','abc','a2,b2,c=ab,ab=ba',
+    'The third involution is the product of the first two. Which opposite edges have the same color?');
+  for(const [id,n,shape,label] of [
+    ['d3xv4',6,'prism12','Dodecagonal prism'],['d4xc2',4,'prism8','Octagonal prism']
+  ])triple(id,shape,label,'stc','s2,t2,(st)'+n+',c2,sc=cs,tc=ct',
+    'Alternate the two reflections around the rim. A green step takes you to the other copy.');
+  triple('s4','cables','Cabley diagrams · Two triangles','abc','a3,b2,(ba)2,c2,(bac)2,(ac)3',
+    'Douglas Hofstadter’s cabley diagram of S₄. Follow the twelve green strands from A₄ to its other coset, then look for cables of four inside each triangle.');
+  triple('s4','wheel','Cabley diagrams · Six cosets','abc','a2,b2,c2,(ab)3,(ac)2,(bca)3',
+    'Douglas Hofstadter’s second cabley diagram. The top four vertices form V₄. Follow a purple or orange cable to see where all four land.');
+  triple('a5','decagons','Six decagons · Francisco Lara-Dammer','abc','a2,b2,c2,(ab)5,(bc)5,(ac)2,(abc)3',
+    'Francisco Lara-Dammer’s six decagons. Trace the ten white edges from the middle decagon. How many reach each of the other five?');
+  const alternating=groups.find(t=>t.id==='a5');
+  alternating.options.push({id:'a5/5',groupId:'a5',title:alternating.name,order:60,portrait:'triangles',
+    label:'Twenty triangles · Francisco Lara-Dammer',names:['a','b'],rules:['a3','b2','(ab)5'],
+    hint:'Francisco Lara-Dammer’s twenty triangles. Follow the three green edges from any triangle. Why do they lead to three different triangles?'});
   return groups;
 }
 if(typeof module!=='undefined')module.exports=sequences;

@@ -49,10 +49,11 @@ console.log('Verified',pairs,'ordered generating pairs of S₄ up to swapping co
 const geometry=require('../../small-groups/geometry'),triples=require('../triples');
 const polar=(i,n,r)=>[270+r*Math.cos(i*2*Math.PI/n),196-r*Math.sin(i*2*Math.PI/n)];
 for(const t of all.flatMap(t=>t.options).filter(t=>t.shape)){
+ if(require('../portraits')[t.shape])continue; // verified separately in portraits.cjs
  const plan=require('../explorer-sites')[t.shape];
  const key={prism:'S4xC2',cube:'C2x3',permutahedron:'S4',nauru:'S4',octahedral:'S4xC2'}[t.shape]||t.shape;
- const custom=key==='binaryTriangle'||key.startsWith('dq');
- const g=key==='binaryTriangle'?models.dicyclic(6):E.create(custom?'DQ8':key),gens=plan?.gens||{permutahedron:[12,16,13],nauru:[19,22,13]}[t.shape]||g.gens;
+ const custom=key==='binaryTriangle'||key.startsWith('dq')||key.startsWith('sl')||['D3xV4','tetrahedron','prism8','prism12'].includes(key);
+ const g=key==='binaryTriangle'?models.dicyclic(6):E.create(({tetrahedron:'V4',prism12:'D3xV4',prism8:'D4xC2'})[key]||(key.startsWith('dq16')?'DQ16':key.startsWith('dq')?'DQ8':key.startsWith('sl')?'SL23':key)),gens=plan?.gens||{permutahedron:[12,16,13],nauru:[19,22,13]}[t.shape]||g.gens;
  const G=A.graph(A.target(t)),sites=G.nodes.map(p=>p.w.reduce((v,c)=>g.step(v,c>0?gens[c-1]:g.inverse(gens[-c-1])),0));
  assert.ok(triples.mark(G,t));
  assert.equal(new Set(sites).size,g.size);
@@ -111,3 +112,37 @@ for(const x of dq.elements)for(const y of dq.elements)for(const z of dq.elements
 }
 assert.equal(types.size,7);
 console.log('Verified',count,'ordered generating triples of DQ₈ in',types.size,'classes.');
+
+// All inverse-closed generating sets of size three give cubic Cayley
+// graphs. A truncated octahedron would require a simple four-cycle.
+const ac=E.create('A4xC2');
+let cubic=0;
+for(const x of ac.elements)for(const y of ac.elements)for(const z of ac.elements){
+ if(!(0<x&&x<y&&y<z))continue;
+ const set=[x,y,z];
+ if(!set.every(v=>set.includes(ac.inverse(v)))||ac.closure(set).length!==24)continue;
+ cubic++;
+ for(const a of set)for(const b of set)for(const c of set){
+  const u=ac.step(a,b),v=ac.step(u,c);
+  if(new Set([0,a,u,v]).size===4)assert.ok(!set.includes(v));
+ }
+}
+assert.equal(cubic,36);
+console.log('All 36 cubic A₄ × C₂ generating sets lack squares.');
+for(const [key,expected] of [['SL23','fourHexagons'],['A4xC2','truncatedCube'],['Heis3','heisenberg']]){
+ const group=all.find(g=>g.key===key);
+ for(const t of group.options.filter(t=>!t.shape&&(key!=='A4xC2'||t.label.startsWith('Truncated cube')))){
+  const G=A.graph(A.target(t));
+  D.draw(G,t.names);
+  if(t===group.options[0])assert.equal(G.shape,expected);
+  const g=E.create(key),plan=require('../explorer-sites')[G.shape];
+  for(const [i,v] of G.sites.entries())for(const [c,h] of plan.gens.entries())
+   assert.equal(G.sites[G.nodes[i].next[c+1]],g.step(v,h));
+  if(key==='Heis3'){
+   for(const [i,p] of G.nodes.entries()){
+    const w=p.normal.flatMap(c=>c===3?[-2,-1,2,1]:[c]);
+    assert.equal(w.reduce((v,c)=>G.nodes[v].next[c],0),i);
+   }
+  }
+ }
+}

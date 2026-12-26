@@ -27,15 +27,16 @@ const Motion=(()=>{
   function morph(plot,old,names,labels,walking=false,highlight=false){
     if(!plot||!old)return;
     const {svg,G,b}=plot;
-    const map=G.map;if(!map.some(i=>i>=0))return;
+    const split=!walking&&G.split;
+    const map=split||G.map;if(!map.some(i=>i>=0))return;
     old.paint=G.paint;
     const prior=Diagram.draw(old,names,labels),a=prior.box;
     const fit=svg.clientWidth&&svg.clientHeight?Math.max(b.width/svg.clientWidth,b.height/svg.clientHeight)/
       Math.max(a.width/svg.clientWidth,a.height/svg.clientHeight):1;
     const original=old.nodes.map(p=>({x:b.x+(p.x-a.x)*fit,y:b.y+(p.y-a.y)*fit,r:p.r*fit}));
-    const reverse=G.nodes.map(()=>-1);
+    const reverse=(split?old:G).nodes.map(()=>-1);
     map.forEach((j,i)=>{if(j>=0&&reverse[j]<0)reverse[j]=i});
-    const to=anchors(old,map),from=anchors(G,reverse);
+    const to=anchors(split?G:old,map),from=anchors(split?old:G,reverse);
     svg.querySelector('.morph')?.remove();
     const layer=element('g',svg);layer.classList.add('morph');
     const edges=element('g',layer),points=element('g',layer);
@@ -54,8 +55,20 @@ const Motion=(()=>{
     // As in the n-gon neighborhood slider, shared vertices carry their
     // destination artwork throughout the walk. Only departing branches
     // retain old artwork. The collapse animation still needs every source.
-    let lines;
-    if(walking){
+    let lines,source;
+    if(split){
+      layer.classList.add('split');
+      // Give every preimage its own track starting at the same vertex.
+      // Crossfade the original quotient edges as its copies separate.
+      G.nodes.forEach((q,i)=>track(next[i],original[to[i]]||original[0],q,q.r,map[i]<0,false));
+      lines=G.edges;
+      source=element('g',layer);
+      source.setAttribute('transform','translate('+b.x+' '+b.y+') scale('+fit+') translate('+(-a.x)+' '+(-a.y)+')');
+      source.innerHTML=prior.html;
+      for(const node of source.querySelectorAll('.vertex')){
+        node.removeAttribute('data-index');node.classList.remove('vertex');
+      }
+    }else if(walking){
       const visible=el=>el?.querySelector(svg.classList.contains('detail')?'text':'text:not(.fine)');
       G.nodes.forEach((q,j)=>{
         const i=reverse[j],enter=i<0;
@@ -99,11 +112,11 @@ const Motion=(()=>{
         for(const i of sources){
           const node=tracks[i].node;
           node.setAttribute('data-merge',j);
-          const dot=node.querySelector('circle:last-of-type');
+          const dot=node.querySelector('circle:last-of-type,polygon,rect');
           dot.setAttribute('fill',fill);
           dot.setAttribute('stroke','#243845');
         }
-        hold=480;
+        if(!split)hold=480;
       }
     }
     const actual=[svg.querySelector(':scope>.edges'),svg.querySelector(':scope>.vertices')];
@@ -111,6 +124,11 @@ const Motion=(()=>{
     frame(svg,layer,duration,t=>{
       const reveal=walking?0:Math.max(0,(t-.76)/.24);
       actual.forEach(el=>el.style.opacity=reveal);layer.style.opacity=1-reveal;
+      if(source){
+        const fade=Math.min(1,t/.24);
+        source.style.opacity=1-fade;
+        edges.style.opacity=points.style.opacity=fade;
+      }
       for(const v of tracks){
         const {p,q}=v;
         v.x=p.x+(q.x-p.x)*t;v.y=p.y+(q.y-p.y)*t;
@@ -124,7 +142,7 @@ const Motion=(()=>{
       edges.innerHTML=lines.map(({i,j,c,two,bend,traced})=>{
         const p=tracks[i],q=tracks[j];
         if(i!==j&&Math.hypot(p.x-q.x,p.y-q.y)<p.r+q.r+(walking?0:4))return '';
-        const d=i===j?Diagram.loop(p,c,G.rank):Diagram.line(p,q,c,two,(bend||0)*(walking?1:fit*(1-t)));
+        const d=i===j?Diagram.loop(p,c,G.rank):Diagram.line(p,q,c,two,(bend||0)*(walking?1:split?t:fit*(1-t)));
         return '<g '+(traced?'class="traced" ':'')+'opacity="'+Math.min(p.alpha,q.alpha)+'">'+d+'</g>';
       }).join('');
     },()=>actual.forEach(el=>el.style.opacity=''),hold);
@@ -132,13 +150,15 @@ const Motion=(()=>{
   }
   // On a complete graph the layout stays fixed and the marker follows
   // the actual drawn curves, including inverse moves and loops.
-  function travel(plot,origin,letters){
+  function travel(plot,origin,letters,product){
     if(!plot||!letters.length)return;
     const {svg,G}=plot;
     let p=origin;
     const arcs=[];
-    for(const c of letters){
-      const q=G.nodes[p].next[c],k=Math.abs(c),[i,j]=c>0?[p,q]:[q,p];
+    // A double transposition in a cabley diagram may be a short word
+    // in the chosen generators. Follow its own edge in the portrait.
+    for(const c of product?[product]:letters){
+      const q=product?letters.reduce((v,h)=>G.nodes[v].next[h],p):G.nodes[p].next[c],k=Math.abs(c),[i,j]=c>0?[p,q]:[q,p];
       const edge=(v,w)=>svg.querySelector('[data-edge="'+[v,w,k].join()+'"] path');
       const direct=edge(i,j),path=direct||edge(j,i);
       if(!path)return;
@@ -152,7 +172,7 @@ const Motion=(()=>{
       const {path,back,len,p,q}=arc,f=u%1;
       // Include the portions concealed by the endpoint discs. Otherwise
       // the traveler jumps across a vertex between successive edges.
-      const offset=f*(len+p.r+q.r)-p.r;
+      const offset=path.closest('.portrait')?f*len:f*(len+p.r+q.r)-p.r;
       const d=Math.max(0,Math.min(len,offset));
       const point=path.getPointAtLength(back?len-d:d);
       const local=point.matrixTransform(svg.getScreenCTM().inverse().multiply(path.getScreenCTM()));

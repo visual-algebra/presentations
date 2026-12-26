@@ -1,6 +1,7 @@
 // Layout is separate from the algebra. Coordinates never determine equality.
 const Diagram=(()=>{
   const triples=typeof module==='undefined'?Triples:require('./triples');
+  const portraits=typeof module==='undefined'?Portraits:require('./portraits');
   const colors=['','#df2621','#163ff1','#259403'], tau=2*Math.PI;
   let rtl=false,identity='e';
   const xy=(r,t)=>[r*Math.cos(t),r*Math.sin(t)];
@@ -12,10 +13,13 @@ const Diagram=(()=>{
   // Independent generators of coprime orders. Only the placement changes.
   function layouts(G){
     const P=G.nodes,N=P.length;
+    if(G.shape==='heisenberg')return ['Triangles','Center'];
+    if(portraits[G.shape])return ['Portrait','Words'];
     if(G.sites&&G.shape==='octahedral')return ['Octagon','Hexagon','Square','3D'];
     if(!G.full||G.xy||G.rank!==2)return [];
     const n=orbit(P,1).length,m=orbit(P,2).length;
     if(n*m!==N||Math.min(n,m)<2||P[P[0].next[1]].next[2]!==P[P[0].next[2]].next[1])return [];
+    if(n===6&&m===2)return ['Rows','Rings'];
     // Only coprime periods yield a single cycle through all mn sites.
     for(let d=2;d<=Math.min(n,m);d++)if(n%d===0&&m%d===0)return [];
     if(n===2&&m===3)return ['Rings','Circle','Grid'];
@@ -24,7 +28,7 @@ const Diagram=(()=>{
   }
   function layout(G){
     const {nodes:P,edges:E,full}=G,N=P.length;
-    for(const p of P){delete p.grid;delete p.cycle;delete p.rim;delete p.layer;delete p.solid;delete p.product;delete p.normal}
+    for(const p of P){delete p.grid;delete p.cycle;delete p.rim;delete p.layer;delete p.solid;delete p.product;delete p.star;delete p.normal}
     const put=(i,x,y,r=21)=>Object.assign(P[i],{x,y,r});
     const ring=(ids,R,r,offset=0)=>ids.forEach((i,j)=>put(i,...xy(R,offset-tau*j/ids.length),r));
     const n=orbit(P,1).length,m=orbit(P,2).length;
@@ -70,10 +74,24 @@ const Diagram=(()=>{
     function finite(){
       if(N===1){put(0,0,0,32);return}
       if(N===2){put(0,-90,0,26);put(1,90,0,26);return}
+      if(N===4&&n===4&&m===2){
+        ring([0,P[0].next[1],P[0].next[2]],173,25,-Math.PI/2);
+        put(P[0].next[-1],0,0,25);
+        P.forEach(p=>p.solid=true);
+        return;
+      }
+      // Antiprisms with the long zigzag as the first generator.
+      if(n===N&&m===N/2&&m>=3&&P[P[0].next[1]].next[1]===P[0].next[2]){
+        const ids=orbit(P,2);
+        ring(ids,Math.max(200,m*12+94),23);
+        ring(ids.map(i=>P[i].next[1]),Math.max(96,m*12),23,-tau/N);
+        P.forEach(p=>p.cycle=2);
+        return;
+      }
       // Arrange the right b-edges by the words a^i b^j. Check the
       // complete action so the same views work for typed presentations.
       const layers=N/n;
-      if(((n===4||n===5)&&layers===4&&m===4)||(n===9&&layers===3&&(m===3||m===9))||(n===6&&layers===2&&(m===2||m===6))){
+      if(((n===4||n===5)&&layers===4&&m===4)||(n===9&&layers===3&&(m===3||m===9))||(n===6&&layers===2&&(m===2||m===6)&&G.style!=='Rings')){
         const rows=[orbit(P,1)];
         while(rows.length<layers)rows.push(rows.at(-1).map(v=>P[v].next[2]));
         const step=rows[1].indexOf(P[rows[1][0]].next[1]);
@@ -137,21 +155,6 @@ const Diagram=(()=>{
       }
       if((n===2&&m>=3||m===2&&n>=3)&&polyhedron(n===2?1:2))return;
       if(Math.min(n,m)===3&&({3:12,4:24,5:60})[Math.max(n,m)]===N&&polyhedron(0))return;
-      // Four orbits of LEFT multiplication by a, in the Explorer's
-      // binary tetrahedral layout. The displayed edges still act on the right.
-      if(N===24&&n===6&&m===6){
-        const end=(v,w)=>w.reduce((i,c)=>P[i].next[c],v);
-        const z=end(0,[1,1,1]);
-        if(end(0,[2,2,2])===z&&end(0,[1,2,2,1,2,2])===z){
-          const seeds=[[],[1,2,1],[1,1,2],[1,2,1,1,1,2]];
-          const circles=seeds.map(w=>orbit(P,1).map(i=>end(i,w)));
-          if(new Set(circles.flat()).size===N){
-            circles.forEach((ids,j)=>ring(ids,[333,87,169,251][j],23,-tau*[0,-1,3,8][j]/24));
-            circles[0].forEach(i=>P[i].cycle=1);
-            return;
-          }
-        }
-      }
       if(n===2&&m===2){
         const ids=[0];while(ids.length<N)ids.push(P[ids.at(-1)].next[ids.length%2?1:2]);
         ring(ids,185,Math.min(25,460/N),Math.PI/N);return;
@@ -184,6 +187,18 @@ const Diagram=(()=>{
       if(k===N){
         ring(a,185,Math.min(26,460/N),-Math.PI/2);
         P.forEach(p=>p.cycle=g);return;
+      }
+      // With b a b⁻¹ = a⁵ or a⁷ the inner star has opposite orientations.
+      const conjugate=P[P[P[0].next[2]].next[1]].next[-2];
+      if(N===24&&n===12&&[5,7].includes(a.indexOf(conjugate))){
+        const inner=a.map(i=>P[i].next[2]);
+        ring(a,288,20);ring(inner,157,20);
+        a.forEach((v,i)=>{
+          P[v].cycle=1;P[v].normal=Array(i).fill(1);
+          P[inner[i]].normal=Array(i).fill(1).concat(2);
+          P[inner[i]].star=true;
+        });
+        return;
       }
       if(k*2===N){
         ring(a,215,Math.min(25,520/k));ring(a.map(i=>P[i].next[h]),110,Math.min(24,245/k));
@@ -268,16 +283,25 @@ const Diagram=(()=>{
         }
       }
     }
+    if(!G.xy&&G.rank===2)triples.placePair(G);
     if(G.sites){
       G.xy=triples.project(G);
       const r={cube:24,nauru:28,permutahedron:32,octahedral:G.depth?20:27}[G.shape]||23;
       G.xy.forEach(([x,y],i)=>put(i,x,y,r));
-      if(['C6xV4','C8xV4'].includes(G.shape))P.forEach(p=>p.cycle=1);
+      if(G.shape==='heisenberg')for(const [i,v] of G.sites.entries()){
+        const word=Array(v%3).fill(1).concat(Array(Math.floor(v/3)%3).fill(2),Array(Math.floor(v/9)).fill(3));
+        P[i].central=true;P[i].normal=word;
+      }
+      if(['DQ8','DQ16','prism8','prism12'].includes(G.shape)){
+        const outer=Math.hypot(P[0].x,P[0].y);
+        P.forEach(p=>p.rim=Math.abs(Math.hypot(p.x,p.y)-outer)<.01);
+      }
+      if(['C6xV4','C8xV4','D3xV4'].includes(G.shape)||G.shape.startsWith('dq16')&&orbit(P,1).length===8)P.forEach(p=>p.cycle=1);
       // In the Pauli group all fourth-order generators share a square.
       // Count it only once when writing a positive-power normal form.
-      const lengths=[1,2,3].map(c=>orbit(P,c).length);
-      if(G.shape.startsWith('dq')&&lengths[0]===4)lengths[1]=lengths[2]=2;
-      if(lengths.reduce((a,b)=>a*b)===N){
+      const lengths=G.rank===3?[1,2,3].map(c=>orbit(P,c).length):[];
+      if(G.rank===3&&G.shape.startsWith('dq')&&lengths[0]>=4)lengths[1]=lengths[2]=2;
+      if(lengths.reduce((a,b)=>a*b,1)===N){
         const forms=new Map();
         orbit(P,1).forEach((x,a)=>orbit(P,2,x).slice(0,lengths[1]).forEach((y,b)=>
           orbit(P,3,y).slice(0,lengths[2]).forEach((z,c)=>
@@ -388,14 +412,14 @@ const Diagram=(()=>{
   // This also works in free play and avoids guessing from the order alone.
   function alignedRings(G){
     const P=G.nodes,n=P.length/2;
-    if(!G.full||G.xy||G.rank!==2||P[0].cycle!==1||n<3||n>12||!Number.isInteger(n))return false;
+    if(!G.full||G.xy||G.rank!==2||P[0].cycle!==1||n<3||n>16||!Number.isInteger(n))return false;
     const outer=orbit(P,1),inner=outer.map(i=>P[i].next[2]);
     if(outer.length!==n||new Set([...outer,...inner]).size!==2*n)return false;
     const shift=P[inner[0]].next[2]===0?0:n/2;
     if(!Number.isInteger(shift))return false;
     const step=P[inner[0]].next[1]===inner[1]?1:-1;
     if(!inner.every((v,k)=>P[v].next[1]===inner[(k+n+step)%n]&&P[v].next[2]===outer[(k+shift)%n]))return false;
-    if((step===1&&shift===0)||(n===6&&shift===3&&step===-1))outer.forEach((v,k)=>{
+    if(shift===0||shift===n/2&&step===-1)outer.forEach((v,k)=>{
       // Keep shortest paths intact for the walk and collapse animations.
       P[v].normal=Array(k).fill(1);
       P[inner[k]].normal=P[v].normal.concat(2);
@@ -406,7 +430,7 @@ const Diagram=(()=>{
     if(home)return identity;
     const w=p.normal||Algebra.reduce(p.w);
     if(!w.length)return identity;
-    return Algebra.format(rtl?w.slice().reverse():w,names);
+    return Algebra.format(rtl?w.slice().reverse():w,p.central?names.concat('c'):names);
   }
   function preview(G,names){return draw(G,names,false,true)}
   function ringArc(p,q,c,tip,mini,two,angle){
@@ -422,6 +446,8 @@ const Diagram=(()=>{
   function draw(G,names,labels=true,mini=false){
     const {nodes:P,edges:E,missing}=G;
     const box=layout(G),parallel=new Set(E.map(e=>[Math.min(e.i,e.j),Math.max(e.i,e.j),e.c].join()));
+    if(portraits[G.shape]&&G.style!=='Words'&&!G.paint)
+      return portraits.render(G,portraits[G.shape],mini,labels,box,p=>vertexLabel(p,names));
     const aligned=alignedRings(G),tip=mini?Math.max(26,box.height*.071):13;
     if(aligned){
       Object.assign(box,{x:0,y:0,width:510,height:510});
@@ -430,13 +456,15 @@ const Diagram=(()=>{
           const scale=P.length>12?1.15:107.5/110;
           p.x*=scale;p.y*=scale;
         }
-        p.r=Math.min(29,445/P.length);
+        p.r=Math.min(29,Math.max(16.4,445/P.length));
       }
     }
     // One apparent dot size per thumbnail. Keep even the crowded inner
     // cycle clear, with a little over six pixels per dot at card size.
     if(mini&&G.full&&(!G.xy||G.sites)&&P.length>=12){
-      const r=Math.min(box.height*.032,...P.map(p=>p.r));
+      // Match the small dots on C₈ × C₄ for the two long prime cycles.
+      const ratio=G.rank===1&&[29,31].includes(P.length) ? .0255:.032;
+      const r=Math.min(box.height*ratio,...P.map(p=>p.r));
       P.forEach(p=>p.r=r);
     }
     let extraX=0,extraY=0;
@@ -453,7 +481,14 @@ const Diagram=(()=>{
           return '<g data-edge="'+i+','+j+','+c+'">'+ringArc(p,q,c,tip,mini,two,angle)+'</g>';
         }
       }
-      if(p.product==='pairs'){
+      if(p.star&&c===1){
+        // A straight star polygon makes the ±5 steps comparable.
+        if(mini){
+          const t=Math.atan2(dy,dx),s=tip*.82;
+          return '<g data-edge="'+i+','+j+','+c+'">'+path('M'+p.x+' '+p.y+' L'+q.x+' '+q.y,c,2.8)+
+            arrow(q.x-(q.r+8)*dx/d,q.y-(q.r+8)*dy/d,t,s,c)+'</g>';
+        }
+      }else if(p.product==='pairs'){
         // In C₂ × C₃ each red orbit is a single undirected edge.
         bend=c===1?-dx*.8:Math.sign(dx)*p.wrap;
       }else if(p.product==='affine'){
@@ -470,7 +505,7 @@ const Diagram=(()=>{
       }else if(aligned){
         if(!two&&Math.hypot(p.x,p.y)<150)bend=P.length>12?112:98;
       }else if(G.xy){
-        bend=edge.curve||0;
+        bend=G.shape==='heisenberg'?0:edge.curve||0;
         if(G.shape==='cross'&&c===1&&d>200)bend=i===3?134:-134;
         if(['petersen','seven2','seven3'].includes(G.shape)&&i<P.length/2&&c===1)bend=d*(G.shape==='petersen'?.26:.10);
       }else if(G.rank===3&&E.some(e=>e.c!==c&&Math.min(e.i,e.j)===Math.min(i,j)&&Math.max(e.i,e.j)===Math.max(i,j))){

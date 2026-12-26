@@ -14,7 +14,7 @@ const Catalog=(()=>{
     group('torus','C₁₂',12,'ab','a3,b4,ab=ba','Try moving one step in each color, in either order. Can a single word generate the group?'),
     ...[4,5,6,7,8,9,10,12].map(n=>group('d'+n,'D'+sub(n),2*n,'rf','r'+n+',f2,rf=fr^-1','Compare a flip followed by a rotation with a rotation backwards followed by a flip.')),
     group('mirrors','D₄',8,'st','s2,t2,(st)4','Each color undoes itself. Count how many repeats of st bring you home.',{variant:'Two flips'}),
-    ...[8,10,12].map(n=>group('dic'+n,'Dic'+sub(n),2*n,'rs','r'+n+',s4,rsr=s,r'+n/2+'=s2',dicHint)),
+    ...[8,10,12].map(n=>group('dic'+n,n===8?'Q₁₆':'Dic'+sub(n),2*n,'rs','r'+n+',s4,rsr=s,r'+n/2+'=s2',dicHint)),
     group('f21','C₇ ⋊ C₃',21,'ab','a7,b3,ba=a2b','Try moving b past a. Count the red steps in the new path.'),
     group('a4','A₄',12,'ab','a3,b2,(ab)3','Find the orders of a, b and ab.'),
     group('s4','S₄',24,'ab','a3,b2,(ab)4','Walk in alternating colors. How many pairs close a loop?'),
@@ -70,7 +70,9 @@ const Catalog=(()=>{
     ['Braid on two elements of order three','a3,b3,aba=bab'],
     ['Orders four and three','a4,b3,a2=(ab)3'],
     ['A central square','a4,b3,a2b=ba2,(ab)3=a2'],
-    ['Two squares coincide','a3,b3,(ab)4,(ab)2=(ba)2']
+    ['Two squares coincide','a3,b3,(ab)4,(ab)2=(ba)2'],
+    ['Four hexagons','r6,s4,(rs)3,r3=s2','rs'],
+    ['Two twelve-gons','a3,b3,(ab)2=(a^-1b)3']
   ]);
   // Nielsen changes of basis for the remaining groups. Substitute in
   // each defining equation so no extra generator needs to be introduced.

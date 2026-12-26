@@ -6,10 +6,10 @@ Open [Group presentations.html](dist/Group%20presentations.html) in a browser. T
 
 ## Home and presentation player
 
-Select **Groups** from any screen to choose among all 104 groups, or pick a featured group on the home page. The 459 presentations include changes of generators, short presentations, redundant equations and hidden groups. Select a presentation to start at its free group. Drag equations or use the arrows to rearrange unapplied steps.
+Select **Groups** from any screen to choose among all 104 groups, or pick a featured group on the home page. The 483 presentations include changes of generators, short presentations, redundant equations and hidden groups. Select a presentation to start at its free group. Drag equations or use the arrows to rearrange unapplied steps.
 
 - **Manual** applies one equation with **Next relation**.
-- **Animate** has a **Pause between steps** slider above the graph. Set it anywhere from 0 to 4 seconds without changing the motion itself. Play, pause, resume or play the sequence again. Undo pauses playback and backs up one step. Reset returns to the free group with the chosen ordering. The full history remains available until a new step replaces the redo branch.
+- **Animate** has a **Pause between steps** slider above the graph. Set it anywhere from 0 to 4 seconds without changing the motion itself. Play, pause, resume or play the sequence again. **Undo relation** pauses playback and backs up one step. With **Animate collapse** selected, each merged vertex separates into its preimages. Reset returns to the free group with the chosen ordering. The full history remains available until a new step replaces the redo branch.
 - **Animate moves** slides the visible neighborhood around you as you walk. On complete graphs a marker follows the edges. The identity is gold, your position is mint, and other group vertices are gray.
 - **Animate collapse** tracks old vertices to their images when adding equations. Both animation options start on unless your system requests reduced motion.
 - **View Cayley graph** lets you inspect and walk the final graph at any step. **Back to step** returns to the current presentation with its history intact.
@@ -35,19 +35,31 @@ Search by name or order in **Groups**. The player includes all 103 groups in Sma
 
 ### Three generators
 
-Choose **Groups → All 33 graphs** to see the three-generator diagrams. The presentation picker includes 79 presentations for 25 groups on F₃. Use the green buttons to walk the third generator in either direction. Free play starts at F₂ and also offers F₁ and F₃.
+Choose **Groups → All 47 graphs** to see the three-generator diagrams. The presentation picker includes 97 presentations for 28 groups on F₃. Use the third pair of walk buttons to follow the third generator in either direction. Free play starts at F₂ and also offers F₁ and F₃.
 
 - **C₃³** has three commuting directions. Compare the coordinate periods with the orders of diagonal steps.
 - **DQ₈** has 13 presentations covering all seven types of generating triples up to automorphisms and permutations of the colors. Compare **Q₈ and a reflection** with **Fix one quaternion generator**. In each, the green generator swaps the two copies of Q₈. Which red and blue arrows reverse direction? Then compare **Cyclic permutations** with **Two flips and a phase**. Can you find the central element of order four in both graphs?
 - **Dic₆ → Binary triangle (2, 2, 3)** gives a² = b² = c³ = abc as three equations. Try all six orders. The common power is the central involution. In the familiar two-generator notation, take a = s, b = rs and c = r.
-- **DQ₁₆** also has a presentation by three involutions. Compare the orders of the products of two colors with **DQ₈**.
-- **D₃ × V₄** keeps the four triangular layers of the Explorer diagram. The red step combines the order-three rotation and one central flip. Its cube recovers that flip.
+- **DQ₁₆** has 13 presentations. Compare them side by side with **DQ₈** under [Explore → Diquaternion groups](https://visual-algebra.github.io/presentations/#explore/diquaternion). Which powers change when the order of the group doubles?
+- **D₃ × V₄** has a four-ring view and a dodecagonal prism. The red step combines the order-three rotation and one central flip. Its cube recovers that flip.
 - **C₂³ · Cube** uses three coordinate flips. Make two commute and find the new squares.
 - **S₄ · Permutahedron** uses (34), (23) and (12). Compare its squares and hexagons with the two-generator truncated octahedron.
 - **S₄ · Nauru graph** uses (14), (13) and (12). Apply the three involution relations and all three hexagon relations first. The resulting honeycomb is infinite. Adding (abac)² = e gives the 24-vertex Nauru graph.
 - [**S₄ × C₂ · Truncated cuboctahedron**](https://visual-algebra.github.io/presentations/#player/s4xc2/3/3d) uses three mirrors. In the preview or after the final step, choose **Layout** to look down an octagon, hexagon or square. Select **3D** and drag to rotate, or use **Turn** and **Tilt**. **Expand** gives you more room.
 
 The player shows neighborhoods of radius 2 or 3 in the free group. After the involution relations it can show larger neighborhoods for mirror groups. If a different order produces an intermediate presentation the solver cannot identify, the app reports the limits of the partial graph.
+
+## Graph collections
+
+[Explore → Cabley diagrams](https://visual-algebra.github.io/presentations/#explore/cabley) brings together four interactive drawings. Select a portrait to walk it, or go back to step 0 and apply its defining relations.
+
+- Douglas Hofstadter’s two S₄ drawings show cables of twelve strands between the cosets of A₄ and cables of four between cosets of V₄. In the first, a = (132), b = (13) and c = (12)(34). The second replaces a with (12). In both, the two other double transpositions are bcb and cbcb, shown as extra walk buttons. Products here read from left to right.
+- In memory of Francisco Lara-Dammer, two A₅ drawings use his night-sky palette. The symbols mark conjugacy classes. The circle is the identity, rectangles are involutions and triangles are elements of order three. The pentagons and stars distinguish the two classes of five-cycles. The interactive rendering assigns the central decagon’s symbols by conjugacy, exchanging one star and pentagon from the drawing. Choose **Words** to see element labels.
+- In the decagon drawing the three involutions satisfy (ab)⁵ = (bc)⁵ = (ac)² = (abc)³ = e. The white edges from each decagon go two apiece to each other decagon. In the triangle drawing, the three green edges leaving a triangle have three different destinations.
+
+[Explore → Polyhedra](https://visual-algebra.github.io/presentations/#explore/polyhedra) collects 59 examples from 45 groups on the skeletons of convex polyhedra, including prisms and antiprisms. Compare S₄ and A₄ × C₂ on the truncated cube. Only S₄ of these two groups can use the truncated octahedron. Every inverse-closed three-element generating set of A₄ × C₂ gives a graph without four-cycles.
+
+In **Groups**, SL₂(ℤ₃) opens with four hexagons and two twelve-gons. Try the two three-generator presentations as well. In Heis(ℤ₃) switch to **Center** to see multiplication by the central commutator as a third turn.
 
 ## First experiments
 
@@ -63,7 +75,7 @@ The player shows neighborhoods of radius 2 or 3 in the free group. After the inv
 
 ## Reading and entering words
 
-**Back** returns to the previous screen. **Undo** reverses a presentation step. The backspace button in **Walk** retracts a single move.
+**Back** returns to the previous screen. **Undo relation** reverses a presentation step. The backspace button in **Walk** retracts a single move.
 
 **Left to right** is the default. Select it to switch to **Right to left**. A move by x from g then reads xg instead of gx. Walking a followed by b reads ba instead of ab. The graph, visited vertex and equations stay mathematically the same. The app remembers the convention. Written proofs and hints use left-to-right notation, with a reminder when you switch.
 
@@ -108,11 +120,12 @@ The editor accepts arbitrary equations in free play. It never filters free play 
 ## Development
 
 - `sequences.js` provides the presentations for the player. `triples.js` checks the three-generator actions and positions their vertices. `motion.js` interpolates graph neighborhoods, carries vertices through quotients and follows moves on complete graphs.
-- With the Small Groups Explorer checked out as `../small-groups`, `node test/explorer.cjs` checks coverage, isomorphisms, every ordered generating pair of S₄ and every ordered generating triple of DQ₈. Run `node test/import-layouts.cjs` to regenerate the 29 additional diagrams in `explorer-sites.js` or add `--check` to verify them. The published app works without the sibling checkout.
+- With the Small Groups Explorer checked out as `../small-groups`, `node test/explorer.cjs` checks coverage, isomorphisms, every ordered generating pair of S₄ and every ordered generating triple of DQ₈. Run `node test/import-layouts.cjs` to regenerate the 48 additional diagrams in `explorer-sites.js` or add `--check` to verify them. The published app works without the sibling checkout.
+- `node test/portraits.cjs` verifies all four portraits, the cable directions, conjugacy classes and edges between cosets. `node test/collections-browser.cjs` checks all three collections, walk controls, layouts and animated undo.
 - `node test/directory-browser.cjs` checks the group directory, three-generator choices, cyclic previews and playback.
 - `node test/ranks.cjs` checks the one- and three-generator solvers. `node test/playground-browser.cjs` exercises switching ranks, color options, direct previews, playback and layouts.
-- `node test/triples.cjs` checks all 4,616 subsets of the guided triples. `node test/triples-browser.cjs` exercises the guided graphs and the rotatable solid.
-- `node test/player.cjs` checks the 33 single-generator presentations, 347 pairs and 79 triples. `node test/player-browser.cjs` checks the home page, playback and animated walks in Chrome.
+- `node test/triples.cjs` checks all 5,568 subsets of the guided triples. `node test/triples-browser.cjs` exercises the guided graphs and the rotatable solid.
+- `node test/player.cjs` checks the 33 single-generator presentations, 353 pairs and 97 triples. `node test/player-browser.cjs` checks the home page, playback and animated walks in Chrome.
 
 - `projection.js` evaluates signed words in the final marked group. `node test/visuals-browser.cjs` checks the coloring, thumbnails, layouts and both order-24 examples in Chrome.
 - `algebra.js` implements parsing, exact normal forms, enumeration, local graphs, isomorphism checks and relation tests.

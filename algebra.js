@@ -619,7 +619,7 @@ function makeAlgebra(rank=2) {
       do{rot.add(a);a=product[a][r]}while(a);
       for(let s=1;s<M.size;s++)if(!rot.has(s)&&product[product[r][s]][r]===s){
         if(orders[s]===2)return 'D'+sub(rot.size);
-        if(orders[s]===4&&rot.size%2===0)return 'Dic'+sub(rot.size);
+        if(orders[s]===4&&rot.size%2===0)return [4,8,16].includes(rot.size)?'Q'+sub(M.size):'Dic'+sub(rot.size);
       }
     }
     return '';
@@ -637,8 +637,8 @@ function makeAlgebra(rank=2) {
     }
     return {status,size:other.size,name:identify(other,library),reason:other.reason};
   }
-  function inspect({rows,names,radius,walk,old,library=[],goal,checks=true,pending=[]}){
-    if(rank!==names.length)return makeAlgebra(names.length).inspect({rows,names,radius,walk,old,checks,pending});
+  function inspect({rows,names,radius,walk,old,quotient,library=[],goal,checks=true,pending=[]}){
+    if(rank!==names.length)return makeAlgebra(names.length).inspect({rows,names,radius,walk,old,quotient,checks,pending});
     const rs=rows.filter(r=>!r.off).map(r=>r.rel);
     const M=solve(rs,names);
     const match=goal&&M.size===goal.order&&rs.every(w=>target(goal).key(w)===0);
@@ -649,7 +649,14 @@ function makeAlgebra(rank=2) {
       const same=goal&&other.size===goal.order&&rels.every(w=>target(goal).key(w)===0);
       return {i,summary:{name:same?goal.name:identify(other,library),size:other.size,reason:other.reason}};
     });
-    return {name,size:M.size,reason:M.reason,match,tests,previous,graph:graph(M,radius,walk,old)};
+    const diagram=graph(M,radius,walk,old);
+    if(quotient){
+      // Undo is a one-to-many operation. Evaluate the expanded words in
+      // the smaller quotient, with its original neighborhood and center.
+      const Q=solve(quotient.rows.filter(r=>!r.off).map(r=>r.rel),names);
+      diagram.split=graph(Q,quotient.radius,quotient.walk,diagram.nodes.map(p=>p.w)).map;
+    }
+    return {name,size:M.size,reason:M.reason,match,tests,previous,graph:diagram};
   }
   return {parse,format,equation,word,inv,reduce,dirs,graph,inspect,solve,enumerate,identify,target,tableModel,asTable,isomorphic,testRemoval};
 }
