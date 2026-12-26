@@ -1070,6 +1070,13 @@
         if(window.history.state?.fromApp)window.history.back();
         else location.hash='home';
         break;
+      case 'direction-help':
+        modal('How to read products',
+          '<p>Start at the identity and follow '+math('a')+' first, then '+math('b')+'. How do you write that walk?</p>'+
+          '<h3>Left to right'+(rtl?'':' · Current')+'</h3><p>Write '+math('ab')+'. Each step multiplies on the right, so following '+math('g')+' from '+math('x')+' takes you to '+math('xg')+'.</p>'+
+          '<h3>Right to left'+(rtl?' · Current':'')+'</h3><p>Write '+math('ba')+'. Each step multiplies on the left, so following '+math('g')+' from '+math('x')+' takes you to '+math('gx')+'.</p>'+
+          '<p>Switching the direction rewrites your path and relations. You stay at the same vertex.</p>');
+        break;
       case 'direction':switchDirection();break;
       case 'close':dialog.close();break;
       case 'free':location.hash='free';break;

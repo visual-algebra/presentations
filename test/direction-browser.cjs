@@ -18,10 +18,17 @@ const {pathToFileURL}=require('node:url');
    await click('[data-action=step][data-index="'+i+'"]');
    await p.waitForSelector('#walk .path:has-text("'+(i===1?'Path a':'Path ab')+'")');
   }
+  async function checkExplanation(label){
+   await click('[data-action=direction-help]');
+   assert.equal(await p.innerText('#dialog h3:has-text("Current")'),label+' · Current');
+   await p.keyboard.press('Escape');
+  }
+  await checkExplanation('Left to right');
   const vertex=()=>p.locator('.vertex:has(circle[fill="#b5f1dc"])').getAttribute('data-index');
   const v=await vertex();
   await p.fill('#relation','ab^2=a');
   await click('#direction');
+  await checkExplanation('Right to left');
   assert.equal(await vertex(),v);
   assert.match(await p.innerText('#walk .path'),/Path ba/);
   assert.equal(await p.inputValue('#relation'),'b²a = a');

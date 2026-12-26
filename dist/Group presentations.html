@@ -493,6 +493,10 @@ dialog .heading .tools{margin-left:auto}
 #portrait-tour .tint{margin-left:auto}
 @media(max-width:740px){#portrait-tour{justify-content:center}#portrait-tour .tint{width:100%;justify-content:center}}
 
+.reading-order{display:inline-flex;align-items:stretch;white-space:nowrap}
+.reading-order #direction{border-radius:8px 0 0 8px}
+.reading-order button:last-child{border:1px solid var(--border);border-left:0;border-radius:0 8px 8px 0;color:var(--dark);padding:5px 7px}
+
 </style>
 </head>
 <body>
@@ -514,7 +518,7 @@ dialog .heading .tools{margin-left:auto}
         <button data-action="free">Free play</button>
         <button data-action="explore">Explore <span data-icon="down"></span></button>
         <button data-action="challenges">Challenges <span data-icon="down"></span></button>
-        <button id="direction" data-action="direction" title="Change how products are read">Left to right</button>
+        <span class="reading-order"><button id="direction" data-action="direction" title="Change how products are read">Left to right</button><button data-action="direction-help" aria-label="How to read products" title="How to read products"><span data-icon="help"></span></button></span>
       </nav>
       <button data-action="help" class="help" aria-label="Help"><span data-icon="help"></span> <span>Help</span></button>
     </div>
@@ -3959,6 +3963,13 @@ if(typeof module!=='undefined')module.exports=Projection;
       case 'go-back':
         if(window.history.state?.fromApp)window.history.back();
         else location.hash='home';
+        break;
+      case 'direction-help':
+        modal('How to read products',
+          '<p>Start at the identity and follow '+math('a')+' first, then '+math('b')+'. How do you write that walk?</p>'+
+          '<h3>Left to right'+(rtl?'':' · Current')+'</h3><p>Write '+math('ab')+'. Each step multiplies on the right, so following '+math('g')+' from '+math('x')+' takes you to '+math('xg')+'.</p>'+
+          '<h3>Right to left'+(rtl?' · Current':'')+'</h3><p>Write '+math('ba')+'. Each step multiplies on the left, so following '+math('g')+' from '+math('x')+' takes you to '+math('gx')+'.</p>'+
+          '<p>Switching the direction rewrites your path and relations. You stay at the same vertex.</p>');
         break;
       case 'direction':switchDirection();break;
       case 'close':dialog.close();break;

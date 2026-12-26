@@ -461,3 +461,7 @@ dialog .heading .tools{margin-left:auto}
 #portrait-tour button{border-color:var(--line);font-size:14px;padding:7px 9px;white-space:normal}
 #portrait-tour .tint{margin-left:auto}
 @media(max-width:740px){#portrait-tour{justify-content:center}#portrait-tour .tint{width:100%;justify-content:center}}
+
+.reading-order{display:inline-flex;align-items:stretch;white-space:nowrap}
+.reading-order #direction{border-radius:8px 0 0 8px}
+.reading-order button:last-child{border:1px solid var(--border);border-left:0;border-radius:0 8px 8px 0;color:var(--dark);padding:5px 7px}
