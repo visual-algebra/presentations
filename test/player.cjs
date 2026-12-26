@@ -60,3 +60,20 @@ for(const id of ['a4','s4']){
   }
  }
 }
+
+// A coprime C₃ factor gives three independent rings. C₆ keeps its
+// triangles and also offers the swapped, undirected two-site orbits.
+for(const g of groups.filter(g=>g.cyclic&&g.order>3&&g.order%3===0&&g.order%9!==0)){
+ const t=g.order===6?g.options.find(t=>t.id==='c6/2'):g.options[0];
+ const G=A.graph(A.target(t));
+ diagram.draw(G,t.names);
+ assert.equal(new Set(G.nodes.map(p=>Math.round(Math.hypot(p.x,p.y)))).size,3);
+ assert.deepEqual(t.rules,['a'+g.order/3,'b3','ab=ba']);
+}
+for(const t of groups.flatMap(g=>g.options).filter(t=>t.shape||t.groupId==='agl15')){
+ const G=A.graph(A.target(t));
+ if(t.shape)assert.ok(require('../triples').mark(G,t));
+ diagram.draw(G,t.names);
+ for(const [i,p] of G.nodes.entries())if(p.normal)
+  assert.equal(p.normal.reduce((v,c)=>G.nodes[v].next[c],0),i,t.id);
+}

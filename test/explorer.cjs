@@ -51,11 +51,16 @@ const polar=(i,n,r)=>[270+r*Math.cos(i*2*Math.PI/n),196-r*Math.sin(i*2*Math.PI/n
 for(const t of all.flatMap(t=>t.options).filter(t=>t.shape)){
  const plan=require('../explorer-sites')[t.shape];
  const key={prism:'S4xC2',cube:'C2x3',permutahedron:'S4',nauru:'S4',octahedral:'S4xC2'}[t.shape]||t.shape;
- const g=E.create(key),gens=plan?.gens||{permutahedron:[12,16,13],nauru:[19,22,13]}[t.shape]||g.gens;
+ const custom=key==='binaryTriangle'||key.startsWith('dq');
+ const g=key==='binaryTriangle'?models.dicyclic(6):E.create(custom?'DQ8':key),gens=plan?.gens||{permutahedron:[12,16,13],nauru:[19,22,13]}[t.shape]||g.gens;
  const G=A.graph(A.target(t)),sites=G.nodes.map(p=>p.w.reduce((v,c)=>g.step(v,c>0?gens[c-1]:g.inverse(gens[-c-1])),0));
  assert.ok(triples.mark(G,t));
  assert.equal(new Set(sites).size,g.size);
  for(const [i,p] of G.nodes.entries())for(const [j,h] of gens.entries())assert.equal(sites[p.next[j+1]],g.step(sites[i],h));
+ if(custom){
+  assert.equal(new Set(triples.project(G).map(String)).size,g.size);
+  continue;
+ }
  const views=t.shape==='octahedral'?{Octagon:'auto',Square:'squareFace',Hexagon:'hexFace','3D':'solid'}:{default:t.shape==='prism'?'prism':plan?'auto':t.shape};
  for(const [style,layout] of Object.entries(views)){
   Object.assign(G,{style,yaw:22,pitch:16});
@@ -74,13 +79,13 @@ for(const t of all.flatMap(t=>t.options).filter(t=>t.shape)){
 // BFS numbering. This checks the position of each labeled site and edge.
 global.Algebra=A;
 const D=require('../graph');
-for(const key of ['C4rtC4','C9rtC3']){
+for(const key of ['C4rtC4','C9rtC3','AGL15']){
  const g=E.create(key),group=directory.find(t=>t.key===key);
  const {pts}=geometry(g,polar).cayley({layout:'auto',gens:g.gens});
  for(const [index,t] of group.options.entries()){
   const G=A.graph(A.target(t)),{html}=D.draw(G,t.names);
   assert.doesNotMatch(html,/NaN|undefined|⁻/);
-  if(index===2)continue; // b is shifted in this presentation
+  if(index===2&&key!=='AGL15')continue; // b is shifted in this presentation
   for(const p of G.nodes){
    const v=p.w.reduce((x,c)=>g.step(x,c<0?g.inverse(g.gens[-c-1]):g.gens[c-1]),0);
    assert.ok(Math.hypot(p.x+270-pts[v][0],p.y+196-pts[v][1])<1e-8,t.id);
@@ -88,3 +93,21 @@ for(const key of ['C4rtC4','C9rtC3']){
  }
 }
 console.log('Verified semidirect product layouts and positive powers.');
+
+// A generating triple satisfying a presentation of order 16 gives an
+// isomorphism. Test all six assignments of the three edge colors.
+const dq=E.create('DQ8');
+const presentations=all.find(g=>g.id==='dq8').options.map(t=>A.parse(t.rules.join(','),t.names));
+let count=0;
+const types=new Set();
+for(const x of dq.elements)for(const y of dq.elements)for(const z of dq.elements){
+ if(!(x<y&&y<z)||dq.closure([x,y,z]).length!==16)continue;
+ const variants=[[x,y,z],[x,z,y],[y,x,z],[y,z,x],[z,x,y],[z,y,x]];
+ const index=presentations.findIndex(rows=>variants.some(gens=>rows.every(({rel})=>
+   rel.reduce((v,c)=>dq.step(v,c>0?gens[c-1]:dq.inverse(gens[-c-1])),0)===0)));
+ assert.ok(index>=0,JSON.stringify([x,y,z]));
+ types.add(index);
+ count+=6;
+}
+assert.equal(types.size,7);
+console.log('Verified',count,'ordered generating triples of DQ₈ in',types.size,'classes.');

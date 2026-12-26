@@ -4,17 +4,61 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const E=require('../../small-groups/groups'),geometry=require('../../small-groups/geometry');
 const polar=(i,n,r)=>[270+r*Math.cos(i*2*Math.PI/n),196-r*Math.sin(i*2*Math.PI/n)];
 const rounded=n=>Math.round(n*1e6)/1e6;
+// Additional marked sets use the same multiplication tables.
+const extra={binaryTriangle:[6,7,1],dqQuaternion:[1,4,8],dqFixed:[1,4,12],
+ dqPhaseQ:[1,4,13],dqPhaseD:[1,8,13],dqPhaseXY:[8,11,13],dqSplit:[1,8,12]};
+function markedSites(key,g,[a,b,c]){
+ if(key==='binaryTriangle')return g.elements.map(x=>polar(x%6+(x<6?0:1),6,x<6?240:111));
+ const pts=[];
+ if(key==='dqPhaseXY'){
+  let v=0;
+  for(let i=0;i<8;i++){
+   pts[v]=polar(i,8,250);
+   pts[g.step(v,c)]=polar(i+2,8,128);
+   v=g.step(v,i%2?b:a);
+  }
+ }else if(g.order(b)===4||key==='dqPhaseD'){
+  // Four squares. Quarter-turn offsets split the shared half-turn
+  // evenly between the outgoing and returning arrows.
+  let x=0;
+  for(let i=0;i<4;i++){
+   const y=g.step(x,b),u=g.step(x,c);
+   const db=g.order(b)===4?1:0,dc=g.order(c)===4?1:0;
+   pts[x]=polar(i+.5,4,354);
+   pts[y]=polar(i+db+.5,4,261);
+   pts[u]=polar(i+dc+.5,4,90);
+   pts[g.step(y,c)]=polar(i+db+dc+.5,4,174);
+   x=g.step(x,a);
+  }
+ }else{
+  // For dqSplit, red and green stay on the same octagon.
+  [b,c]=[c,b];
+  let x=0;
+  for(let i=0;i<4;i++){
+   const y=g.step(x,b);
+   for(const [v,angle] of [[x,2*i],[y,2*i+1]]){
+    pts[v]=polar(angle,8,250);
+    pts[g.step(v,c)]=polar(angle,8,128);
+   }
+   x=g.step(x,a);
+  }
+ }
+ assert.equal(pts.filter(Boolean).length,16);
+ return pts;
+}
 const data={};
 for(const t of require('../sequences')(require('../catalog')).flatMap(g=>g.options)){
  const key=t.shape;
  if(!key||data[key]||['cube','permutahedron','nauru','octahedral'].includes(key))continue;
- const g=E.create(key==='prism'?'S4xC2':key);
+ const g=key==='binaryTriangle'?require('../../small-groups/algebra').dicyclic(6):
+   E.create(extra[key]?'DQ8':key==='prism'?'S4xC2':key);
  // Match Explorer's color order for the three involutions. In D3 × V4
  // combine r and one central flip, retaining the four triangular layers.
- const gens=({DQ8:[11,8,12],DQ16:[23,16,24],D3xV4:[7,3,12],prism:g.alternate})[key]||
+ const gens=extra[key]||({DQ8:[11,8,12],DQ16:[23,16,24],D3xV4:[7,3,12],prism:g.alternate})[key]||
    (g.gens.length===3?g.gens:g.alternate);
  assert.equal(g.closure(gens).length,t.order,key);
- const geo=geometry(g,polar),{pts}=geo.cayley({gens,layout:key==='prism'?'prism':'auto'});
+ const geo=geometry(g,polar);
+ const pts=extra[key]?markedSites(key,g,gens):geo.cayley({gens,layout:key==='prism'?'prism':'auto'}).pts;
  const sites=pts.map(([x,y])=>[rounded(x-270),rounded(y-196)]);
  const moves=gens.map(h=>g.elements.map(x=>g.step(x,h)));
  const bends={};

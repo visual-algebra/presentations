@@ -18,6 +18,7 @@ const Diagram=(()=>{
     if(n*m!==N||Math.min(n,m)<2||P[P[0].next[1]].next[2]!==P[P[0].next[2]].next[1])return [];
     // Only coprime periods yield a single cycle through all mn sites.
     for(let d=2;d<=Math.min(n,m);d++)if(n%d===0&&m%d===0)return [];
+    if(n===2&&m===3)return ['Rings','Circle','Grid'];
     if(n===3&&m===4)return ['Grid','Circle','Rings'];
     return n>=m&&m<=5?['Rings','Circle','Grid']:[];
   }
@@ -72,7 +73,7 @@ const Diagram=(()=>{
       // Arrange the right b-edges by the words a^i b^j. Check the
       // complete action so the same views work for typed presentations.
       const layers=N/n;
-      if((n===4&&layers===4&&m===4)||(n===9&&layers===3&&(m===3||m===9))||(n===6&&layers===2&&(m===2||m===6))){
+      if(((n===4||n===5)&&layers===4&&m===4)||(n===9&&layers===3&&(m===3||m===9))||(n===6&&layers===2&&(m===2||m===6))){
         const rows=[orbit(P,1)];
         while(rows.length<layers)rows.push(rows.at(-1).map(v=>P[v].next[2]));
         const step=rows[1].indexOf(P[rows[1][0]].next[1]);
@@ -80,12 +81,16 @@ const Diagram=(()=>{
         // offset over the layers so even that version has short blue edges.
         const shift=rows[0].indexOf(P[rows.at(-1)[0]].next[2]);
         const turn=!shift?0:shift===layers?1:shift===n-layers?-1:0;
-        if((shift===0||turn)&&new Set(rows.flat()).size===N&&[1,n===4?3:n===9?4:1].includes(step)&&
+        const validStep=n===5?step===2:step===1||(n===4&&step===3)||(n===9&&step===4);
+        if(validStep&&(shift===0||turn)&&new Set(rows.flat()).size===N&&
           rows.every((row,j)=>row.every((v,i)=>P[v].next[1]===row[(i+step**j)%n]))){
           rows.forEach((row,j)=>{
-            if(step===4||turn)ring(row,(n===6?[215,110]:[289,117,203])[j],23,-turn*j*tau/n);
+            if(step===2)ring(row,329-82*j,23,-tau*.25/5);
+            else if(step===4||turn)ring(row,(n===6?[215,110]:[289,117,203])[j],23,-turn*j*tau/n);
             row.forEach((v,i)=>{
-              if(step===4||turn){
+              if(step===2){
+                P[v].product='affine';P[v].layer=j;
+              }else if(step===4||turn){
                 if(!j||step===1)P[v].cycle=1;
                 P[v].product='rings';
                 P[v].wrap=j===0&&n===9?(turn?turn*19:76):0;
@@ -113,7 +118,7 @@ const Diagram=(()=>{
           row.forEach((v,i)=>{
             P[v].cycle=1;
             P[v].normal=Array(i).fill(1).concat(Array(j).fill(2));
-            P[v].product='rings';
+            P[v].product=n===2?'pairs':'rings';
             P[v].wrap=layers>2&&j===layers-1?(root?-60:Math.max(78,36*(layers-1))):0;
           });
           row=row.map(i=>P[i].next[2]);
@@ -268,14 +273,24 @@ const Diagram=(()=>{
       const r={cube:24,nauru:28,permutahedron:32,octahedral:G.depth?20:27}[G.shape]||23;
       G.xy.forEach(([x,y],i)=>put(i,x,y,r));
       if(['C6xV4','C8xV4'].includes(G.shape))P.forEach(p=>p.cycle=1);
-      // Use positive-power normal forms when the three cyclic factors
-      // give each vertex exactly once.
+      // In the Pauli group all fourth-order generators share a square.
+      // Count it only once when writing a positive-power normal form.
       const lengths=[1,2,3].map(c=>orbit(P,c).length);
+      if(G.shape.startsWith('dq')&&lengths[0]===4)lengths[1]=lengths[2]=2;
       if(lengths.reduce((a,b)=>a*b)===N){
         const forms=new Map();
-        orbit(P,1).forEach((x,a)=>orbit(P,2,x).forEach((y,b)=>orbit(P,3,y).forEach((z,c)=>
-          forms.set(z,Array(a).fill(1).concat(Array(b).fill(2),Array(c).fill(3))))));
+        orbit(P,1).forEach((x,a)=>orbit(P,2,x).slice(0,lengths[1]).forEach((y,b)=>
+          orbit(P,3,y).slice(0,lengths[2]).forEach((z,c)=>
+            forms.set(z,Array(a).fill(1).concat(Array(b).fill(2),Array(c).fill(3))))));
         if(forms.size===N)forms.forEach((w,i)=>P[i].normal=w);
+      }else if(G.shape==='binaryTriangle'){
+        // Keep a and b visible and use powers of c around the outer ring.
+        orbit(P,3).forEach((v,i)=>{
+          const w=Array(i).fill(3);
+          P[v].normal=w;
+          P[P[v].next[1]].normal=i===1?[2]:w.concat(1);
+        });
+        P.forEach(p=>p.cycle=3);
       }
     }else if(G.xy){
       G.xy.forEach(([x,y],i)=>put(i,x,y,N===20?14:N===12?17:22));
@@ -438,7 +453,13 @@ const Diagram=(()=>{
           return '<g data-edge="'+i+','+j+','+c+'">'+ringArc(p,q,c,tip,mini,two,angle)+'</g>';
         }
       }
-      if(p.product==='rings'){
+      if(p.product==='pairs'){
+        // In C₂ × C₃ each red orbit is a single undirected edge.
+        bend=c===1?-dx*.8:Math.sign(dx)*p.wrap;
+      }else if(p.product==='affine'){
+        // Bend the red star on the second ring and the blue return arrows.
+        if((c===1&&p.layer===1)||(c===2&&p.layer===3))bend=76;
+      }else if(p.product==='rings'){
         if(c===2)bend=p.wrap;
       }else if(p.product==='square'||p.product==='tall'){
         // Put wraparounds on the outside of each row and column.

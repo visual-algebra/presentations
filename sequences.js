@@ -49,7 +49,7 @@ function sequences(catalog){
       add('Inverse action','a7,b3,ba=a4b');
     }else if(t.id==='c6'||t.id==='torus'){
       add('One cycle and a jump','a'+t.order+',b=a'+(t.order/2));
-      add('Coprime orders','a'+(t.order/3)+',b3,ab=ba');
+      add(t.id==='c6'?'Three nested pairs':'Coprime orders','a'+(t.order/3)+',b3,ab=ba');
       if(t.id==='c6')add('A six-cycle and two triangles','a6,b=a2');
       if(t.id==='torus')add('Reverse the jump','b12,a=b5');
     }else if(t.id==='v4'){
@@ -81,6 +81,12 @@ function sequences(catalog){
           preferred=options.find(s=>s.rules.join(',')===rules);
           if(!preferred){add('Coprime factors',rules);preferred=options.at(-1)}
           preferred.label=layers+' rings of '+n/layers;
+          // Preserve the two-ring link, but feature the C₃ factor when
+          // there is also a coprime decomposition into three cycles.
+          if(layers!==3&&n>6&&n%3===0&&gcd(n/3,3)===1){
+            add('3 rings of '+n/3,'a'+n/3+',b3,ab=ba');
+            preferred=options.at(-1);
+          }
         }else if(n>=8){
           const m=[2,3,5].find(d=>n%d===0);
           if(m){
@@ -163,6 +169,33 @@ function sequences(catalog){
       ['A shared half-turn','y2,x2,z2,(yx)'+n+',(zx)2='+half+',(zy)2='+half]
     ],'Alternate red and blue around the rim. Compare the half-turn with the square of each other pair.');
   }
+  triple('dic6','binaryTriangle','Binary triangle (2, 2, 3)','abc','a2=b2,b2=c3,c3=abc',
+    'Follow the three powers from the identity. What is the order of the vertex they share?');
+
+  // Seven generating triples of the Pauli group, up to automorphisms
+  // and color permutations. Keep the three original links above.
+  function pauli(shape,label,letters,rules,hint){triple('dq8',shape,label,letters,rules,hint)}
+  pauli('DQ8','Cyclic permutations','yxz','y2,x2,z2,yxz=xzy,yxz=zyx',
+    'Rotate the letters in a three-step walk. Why does the product commute with every generator?');
+  pauli('DQ8','A common square','yxz','y2,x2,z2,(yxz)2=(yx)2,(yxz)2=(xz)2',
+    'Which other two-step walk has the same square as the three-step walk?');
+  pauli('dqQuaternion','Q₈ and a reflection','rsf','r4,f2,r2=s2,rsr=s,frf=r^-1,fsf=s^-1',
+    'First build Q₈ with red and blue. How does the green reflection act on each generator?');
+  pauli('dqQuaternion','Two more involutions','rsf','r2=s2,rsr=s,f2,(fr)2,(fs)2',
+    'Where did the fourth power relation go? Try to deduce it from the first two equations.');
+  pauli('dqFixed','Fix one quaternion generator','ijt','i2=j2,iji=j,t2,it=ti,tjt=j^-1',
+    'Compare the two copies of Q₈. Which color keeps its direction across a green edge?');
+  pauli('dqPhaseQ','Q₈ and a central fourth root','ijz','i2=j2,iji=j,z2=i2,iz=zi,jz=zj',
+    'All three squares coincide. Which generator commutes with the other two?');
+  pauli('dqPhaseD','D₄ and a central fourth root','rfz','r4,f2,frf=r^-1,z2=r2,rz=zr,fz=zf',
+    'Start with a square and its reflections. Two green steps give the central half-turn.');
+  pauli('dqPhaseXY','Two flips and a phase','xyz','x2,y2,(xy)2=z2,xz=zx,yz=zy',
+    'Why must four green steps return you to the start even without a fourth power relation?');
+  pauli('dqPhaseXY','Swapping two flips','xyz','x2,y2,z4,yx=z2xy,xz=zx,yz=zy',
+    'Walk red then blue and blue then red. How many green steps separate the endpoints?');
+  pauli('dqSplit','A copy of C₄ × C₂','abc','a4,b2,c2,bab=a^-1,ac=ca,(bc)2=a2',
+    'Red and green commute. What does conjugation by the blue generator do to each of them?');
+
   addSet('C3rtD3','C₃ ⋊ D₃',18,'rcf','Two inverted cycles','r3,c3,f2,rc=cr,frf=r2,fcf=c2',[
     ['Reflected steps','r3,c3,f2,(rf)2,(cf)2,rc=cr'],
     ['Conjugation','r3,c3,f2,fr=r^-1f,fc=c^-1f,rc=cr']
