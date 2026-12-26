@@ -3139,7 +3139,7 @@ if(typeof module!=='undefined')module.exports=Projection;
     const part=mode==='player'?tour.indexOf(activity.id):-1,bar=$('#portrait-tour');
     bar.hidden=part<0;
     if(bar.hidden)return;
-    const artist=part<2?'Doug’s original drawing (Bologna, 2002)':'Francisco’s original drawing (2002–03 course)';
+    const artist=part<2?'Doug’s original drawing (Bologna, 2002)':'Francisco’s original drawing (2002)';
     bar.innerHTML=btn('tour-back','← Back','','title="'+(part?'Previous diagram':'Return to the collection')+'"')+
       '<strong>Part '+(part+1)+' of 4</strong>'+btn('tour-next','Next →','',part===3?'disabled':'')+
       btn('portrait',layoutStyle==='Portrait'?'View standard Cayley graph':'View '+artist,'tint');
@@ -3157,7 +3157,7 @@ if(typeof module!=='undefined')module.exports=Projection;
         '<p>During his 2001–02 sabbatical in Bologna, Doug Hofstadter noticed that a whole coset could travel together along a bundle of parallel edges. He called these bundles “cables.” The discovery helped inspire his course <i>Visual Group Theory and Galois Theory</i> at Indiana University. In Doug’s first drawing, follow the twelve green strands. Then look for bundles of four in both drawings.</p>'+
         pair(['s4/9','Two triangles · A₄ and its other coset'],['s4/10','Six copies of the Klein four-group'])+
         '<h3>In memory of Francisco Lara-Dammer</h3>'+
-        '<p>In Doug’s course at Indiana University, his doctoral student Francisco Lara-Dammer drew the sixty elements of A₅ against a night sky. Pick a decagon or a triangle. Where do its edges go? The strands fan out. Since A₅ has no nontrivial proper normal subgroup, you won’t find “cables” in any of its Cayley graphs.</p>'+
+        '<p>In Doug’s Fall 2002 course at Indiana University, his doctoral student Francisco Lara-Dammer drew the sixty elements of A₅ against a night sky. Pick a decagon or a triangle. Where do its edges go? The strands fan out. Since A₅ has no nontrivial proper normal subgroup, you won’t find “cables” in any of its Cayley graphs.</p>'+
         pair(['a5/4','Six decagons'],['a5/5','Twenty triangles'])+
         '<p>Open a drawing to walk its edges. Choose <b>Back to step 0</b> on a first visit to build it from the free group.</p>';
     }
