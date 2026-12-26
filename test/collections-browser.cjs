@@ -61,8 +61,13 @@ const {pathToFileURL}=require('node:url');
    }
   }
   await p.goto(url+'#explore/cabley');await p.waitForSelector('dialog[open] .portraits');
-  await p.click('dialog a[href="#player/a5/4/graph"]');await idle();
-  await btn('tour-next');await p.waitForSelector('#portrait-tour strong:has-text("Part 4 of 4")');await idle();assert.match(await p.innerText('#portrait-tour'),/Part 4 of 4/);
+  await p.click('dialog a[href="#player/s4/9/graph"]');await idle();
+  for(const part of [2,3,4]){
+   await btn('tour-next');await p.waitForSelector('#portrait-tour strong:has-text("Part '+part+' of 4")');await idle();
+   assert.match(await p.innerText('#rules'),/Step 0 of/);
+   assert.match(await p.innerText('#activity p'),/^Add all the relations to see/);
+   assert.doesNotMatch(await p.innerText('#board h2'),/Final graph/);
+  }
   await btn('tour-back');await p.waitForSelector('#portrait-tour strong:has-text("Part 3 of 4")');await idle();assert.match(await p.innerText('#portrait-tour'),/Part 3 of 4/);
   await p.click('#view-final');await p.check('#animate-merge');
   for(let i=0;i<7;i++){await btn('next');await idle()}

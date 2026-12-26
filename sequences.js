@@ -260,9 +260,9 @@ function sequences(catalog){
   ])triple(id,shape,label,'stc','s2,t2,(st)'+n+',c2,sc=cs,tc=ct',
     'Alternate the two reflections around the rim. A green step takes you to the other copy.');
   triple('s4','cables','“Cabley” diagrams · Two triangles','abc','a3,b2,(ba)2,c2,(bac)2,(ac)3',
-    'Douglas Hofstadter’s “cabley” diagram of S₄. In the original drawing, follow the twelve green strands from A₄ to its other coset, then look for cables of four inside each triangle.');
+    'Douglas Hofstadter’s “Cabley” diagram of S₄. In the original drawing, follow the twelve green strands from A₄ to its other coset, then look for cables of four inside each triangle.');
   triple('s4','wheel','“Cabley” diagrams · Six cosets','abc','a2,b2,c2,(ab)3,(ac)2,(bca)3',
-    'Douglas Hofstadter’s second “cabley” diagram. The top four vertices form V₄. In the original drawing, follow a purple or orange cable to see where all four land.');
+    'Douglas Hofstadter’s second “Cabley” diagram. The top four vertices form V₄. In the original drawing, follow a purple or orange cable to see where all four land.');
   triple('a5','decagons','Six decagons · Francisco Lara-Dammer','abc','a2,b2,c2,(ab)5,(bc)5,(ac)2,(abc)3',
     'Francisco Lara-Dammer’s six decagons. In the original drawing, trace the ten white edges from the middle decagon. How many reach each of the other five?');
   const alternating=groups.find(t=>t.id==='a5');

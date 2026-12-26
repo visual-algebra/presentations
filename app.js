@@ -249,6 +249,7 @@
     const part=mode==='player'?tour.indexOf(activity.id):-1,bar=$('#portrait-tour');
     bar.hidden=part<0;
     if(bar.hidden)return;
+    $('#activity p').textContent=(view==='mine'&&at<rows.length?'Add all the relations to see ':'')+activity.hint;
     const artist=part<2?'Doug’s original drawing (Bologna, 2002)':'Francisco’s original drawing (2002)';
     bar.innerHTML=btn('tour-back','← Back','','title="'+(part?'Previous diagram':'Return to the collection')+'"')+
       '<strong>Part '+(part+1)+' of 4</strong>'+btn('tour-next','Next →','',part===3?'disabled':'')+
@@ -410,7 +411,6 @@
     target=goal?A.target(goal):mode==='player'?A.target(item):null;
     resetColors();
     if(item?.id==='c6xc2/2')layoutStyle='Rings';
-    tourControls();
     view=mode==='build'?'target':mode==='regular'?'both':'mine';
     $('#board').classList.toggle('study',mode==='regular');
     $('#board h2').textContent=mode==='regular'?'Regularity test':'Cayley graph';
@@ -1086,7 +1086,11 @@
       case 'groups':groups();break;
       case 'tour-back':case 'tour-next':{
         const next=tour[tour.indexOf(activity.id)+(x==='tour-next'?1:-1)];
-        if(next)location.hash='player/'+next+'/graph';
+        if(next&&x==='tour-next'){
+          const key='player/'+next,saved=memory.get(key);
+          if(saved)saved.at=0;
+          location.hash=key;
+        }else if(next)location.hash='player/'+next+'/graph';
         else gallery('cabley');
         break;
       }
