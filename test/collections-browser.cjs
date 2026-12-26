@@ -20,13 +20,16 @@ const {pathToFileURL}=require('node:url');
   await p.locator('.all-groups [data-key=c31]').scrollIntoViewIfNeeded();await shot('largecards');
   await p.keyboard.press('Escape');await btn('explore');await btn('polyhedra');
   const cards=p.locator('dialog .task');
+  const orders=async()=>assert.ok(await cards.evaluateAll(list=>list.every(a=>
+    a.querySelector('small').textContent.startsWith('Order '+a.querySelectorAll('.vertex').length+' · '))));
+  await orders();
   assert.equal(await cards.count(),59);
   const groups=await cards.evaluateAll(list=>list.map(a=>a.hash.split('/')[1]));
   assert.equal(new Set(groups).size,45);await shot('solids');
   await cards.nth(14).scrollIntoViewIfNeeded();await shot('solids2');
   await cards.last().scrollIntoViewIfNeeded();await shot('prisms');
   await p.click('dialog [data-action=cabley]');assert.equal(await cards.count(),4);await shot('tribute');
-  await btn('diquaternion');assert.equal(await cards.count(),26);await shot('compare');
+  await btn('diquaternion');assert.equal(await cards.count(),26);await orders();await shot('compare');
   await p.locator('dialog a[href="#player/dq16/5"]').click();await idle();
   await btn('next');await idle();await p.waitForSelector('.morph');
   await p.waitForSelector('.morph',{state:'detached'});
@@ -47,21 +50,26 @@ const {pathToFileURL}=require('node:url');
     await p.selectOption('#layout','Center');await shot('heisCenter');
    }
    if(id.startsWith('s4/')||id.startsWith('a5/')){
-    assert.equal(await p.inputValue('#layout'),'Portrait');
+    assert.equal(await p.locator('#plot .portrait').count(),0);
+    await btn('portrait');await p.waitForSelector('#plot .portrait');
     assert.equal(await p.locator('#plot .vertex').count(),id.startsWith('s4/')?24:60);
     await btn('step');await p.waitForSelector('#plot .traveler');
     if(id.startsWith('s4/')){
      await btn('product');await p.waitForSelector('#plot .traveler');
     }
-    await p.selectOption('#layout','Words');assert.ok(await p.locator('#plot .vertex text').count());
+    await btn('portrait');assert.ok(await p.locator('#plot .vertex text').count());
    }
   }
   await p.goto(url+'#explore/cabley');await p.waitForSelector('dialog[open] .portraits');
   await p.click('dialog a[href="#player/a5/4/graph"]');await idle();
+  await btn('tour-next');await p.waitForSelector('#portrait-tour strong:has-text("Part 4 of 4")');await idle();assert.match(await p.innerText('#portrait-tour'),/Part 4 of 4/);
+  await btn('tour-back');await p.waitForSelector('#portrait-tour strong:has-text("Part 3 of 4")');await idle();assert.match(await p.innerText('#portrait-tour'),/Part 3 of 4/);
   await p.click('#view-final');await p.check('#animate-merge');
   for(let i=0;i<7;i++){await btn('next');await idle()}
   await p.waitForSelector('#plot .morph',{state:'detached'});
   assert.equal(await p.locator('#plot .vertex').count(),60);
+  assert.equal(await p.locator('#plot .portrait').count(),0);
+  await btn('portrait');await p.waitForSelector('#plot .portrait');await btn('portrait');
   await btn('previous');await idle();await p.waitForSelector('.morph.split');
   assert.deepEqual(errors,[]);console.log('Collections, diagram links, labels, reverse animation and redo passed.');
  }finally{await browser.close()}

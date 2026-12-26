@@ -457,3 +457,7 @@ dialog .heading .tools{margin-left:auto}
 .portraits .task small{margin-top:0}
 :is(.group-choice,.launch,.task,.picker-header,.sequence-choice) .edges.portrait path[stroke]{stroke-width:clamp(.6px,.11vw,1.2px)}
 #plot .portrait .traced path:first-child{stroke:#ffbd22;stroke-width:6}
+#portrait-tour{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:9px var(--pad);border-bottom:1px solid var(--line);font-size:14px}
+#portrait-tour button{border-color:var(--line);font-size:14px;padding:7px 9px;white-space:normal}
+#portrait-tour .tint{margin-left:auto}
+@media(max-width:740px){#portrait-tour{justify-content:center}#portrait-tour .tint{width:100%;justify-content:center}}

@@ -488,6 +488,10 @@ dialog .heading .tools{margin-left:auto}
 .portraits .task small{margin-top:0}
 :is(.group-choice,.launch,.task,.picker-header,.sequence-choice) .edges.portrait path[stroke]{stroke-width:clamp(.6px,.11vw,1.2px)}
 #plot .portrait .traced path:first-child{stroke:#ffbd22;stroke-width:6}
+#portrait-tour{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:9px var(--pad);border-bottom:1px solid var(--line);font-size:14px}
+#portrait-tour button{border-color:var(--line);font-size:14px;padding:7px 9px;white-space:normal}
+#portrait-tour .tint{margin-left:auto}
+@media(max-width:740px){#portrait-tour{justify-content:center}#portrait-tour .tint{width:100%;justify-content:center}}
 
 </style>
 </head>
@@ -569,6 +573,7 @@ dialog .heading .tools{margin-left:auto}
             <button data-action="expand"><span data-icon="expand"></span> Expand</button>
           </div>
         </div>
+        <div id="portrait-tour" hidden></div>
         <div id="motion-tools"><label><input type="checkbox" id="animate-move"> Animate moves</label><label><input type="checkbox" id="animate-merge"> Animate collapse</label>
           <label id="merge-option" title="Before a collapse, highlight vertices that are about to become one"><input type="checkbox" id="highlight-merges"> Highlight merges</label>
           <label id="color-option" title="Color each word by its image in a finite group"><input type="checkbox" id="color-nodes"> Color nodes</label>
@@ -1825,7 +1830,6 @@ const Diagram=(()=>{
   function layouts(G){
     const P=G.nodes,N=P.length;
     if(G.shape==='heisenberg')return ['Triangles','Center'];
-    if(portraits[G.shape])return ['Portrait','Words'];
     if(G.sites&&G.shape==='octahedral')return ['Octagon','Hexagon','Square','3D'];
     if(!G.full||G.xy||G.rank!==2)return [];
     const n=orbit(P,1).length,m=orbit(P,2).length;
@@ -2257,9 +2261,9 @@ const Diagram=(()=>{
   function draw(G,names,labels=true,mini=false){
     const {nodes:P,edges:E,missing}=G;
     const box=layout(G),parallel=new Set(E.map(e=>[Math.min(e.i,e.j),Math.max(e.i,e.j),e.c].join()));
-    if(portraits[G.shape]&&G.style!=='Words'&&!G.paint)
+    if(portraits[G.shape]&&G.style==='Portrait'&&!G.paint)
       return portraits.render(G,portraits[G.shape],mini,labels,box,p=>vertexLabel(p,names));
-    const aligned=alignedRings(G),tip=mini?Math.max(26,box.height*.071):13;
+    const aligned=alignedRings(G),tip=mini?Math.max(26,box.height*(portraits[G.shape] ? .032 : .071)):13;
     if(aligned){
       Object.assign(box,{x:0,y:0,width:510,height:510});
       for(const p of P){
@@ -2640,16 +2644,16 @@ function sequences(catalog){
     ['d3xv4',6,'prism12','Dodecagonal prism'],['d4xc2',4,'prism8','Octagonal prism']
   ])triple(id,shape,label,'stc','s2,t2,(st)'+n+',c2,sc=cs,tc=ct',
     'Alternate the two reflections around the rim. A green step takes you to the other copy.');
-  triple('s4','cables','Cabley diagrams · Two triangles','abc','a3,b2,(ba)2,c2,(bac)2,(ac)3',
-    'Douglas Hofstadter’s cabley diagram of S₄. Follow the twelve green strands from A₄ to its other coset, then look for cables of four inside each triangle.');
-  triple('s4','wheel','Cabley diagrams · Six cosets','abc','a2,b2,c2,(ab)3,(ac)2,(bca)3',
-    'Douglas Hofstadter’s second cabley diagram. The top four vertices form V₄. Follow a purple or orange cable to see where all four land.');
+  triple('s4','cables','“Cabley” diagrams · Two triangles','abc','a3,b2,(ba)2,c2,(bac)2,(ac)3',
+    'Douglas Hofstadter’s “cabley” diagram of S₄. In the original drawing, follow the twelve green strands from A₄ to its other coset, then look for cables of four inside each triangle.');
+  triple('s4','wheel','“Cabley” diagrams · Six cosets','abc','a2,b2,c2,(ab)3,(ac)2,(bca)3',
+    'Douglas Hofstadter’s second “cabley” diagram. The top four vertices form V₄. In the original drawing, follow a purple or orange cable to see where all four land.');
   triple('a5','decagons','Six decagons · Francisco Lara-Dammer','abc','a2,b2,c2,(ab)5,(bc)5,(ac)2,(abc)3',
-    'Francisco Lara-Dammer’s six decagons. Trace the ten white edges from the middle decagon. How many reach each of the other five?');
+    'Francisco Lara-Dammer’s six decagons. In the original drawing, trace the ten white edges from the middle decagon. How many reach each of the other five?');
   const alternating=groups.find(t=>t.id==='a5');
   alternating.options.push({id:'a5/5',groupId:'a5',title:alternating.name,order:60,portrait:'triangles',
     label:'Twenty triangles · Francisco Lara-Dammer',names:['a','b'],rules:['a3','b2','(ab)5'],
-    hint:'Francisco Lara-Dammer’s twenty triangles. Follow the three green edges from any triangle. Why do they lead to three different triangles?'});
+    hint:'Francisco Lara-Dammer’s twenty triangles. In the original drawing, follow the three green edges from any triangle. Why do they lead to three different triangles?'});
   return groups;
 }
 if(typeof module!=='undefined')module.exports=sequences;
@@ -3004,7 +3008,7 @@ if(typeof module!=='undefined')module.exports=Projection;
       action('free','Free play','Choose one, two or three generators and add your own relations.',free)+
       action('collapse','Collapse to {e}','How can two generators both disappear?',mini('trivial'))+
       action('mystery','Hidden groups','Recognize a familiar group in an unfamiliar presentation.',mini('q8'))+
-      action('cabley','Cabley diagrams','See S₄ and A₅ through the eyes of Douglas Hofstadter and Francisco Lara-Dammer.',preview(sequenceList.find(t=>t.id==='a5/4')))+
+      action('cabley','“Cabley” diagrams','See S₄ and A₅ through the eyes of Douglas Hofstadter and Francisco Lara-Dammer.',preview(sequenceList.find(t=>t.id==='a5/4')))+
       action('example','More experiments','Explore an infinite grid or ten million vertices.',mini('c9'))+'</section>'+
       '<div class="home-right"><section class="panel"><h2>Cayley or not?</h2>'+
       action('regular','Test regularity','Trace matching paths from different starts. What happens if a local equation holds everywhere?',petersen)+'</section>'+
@@ -3130,20 +3134,30 @@ if(typeof module!=='undefined')module.exports=Projection;
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;
   }
+  const tour=['s4/9','s4/10','a5/4','a5/5'];
+  function tourControls(){
+    const part=mode==='player'?tour.indexOf(activity.id):-1,bar=$('#portrait-tour');
+    bar.hidden=part<0;
+    if(bar.hidden)return;
+    const artist=part<2?'Doug’s original drawing (Bologna, 2002)':'Francisco’s original drawing (2002–03 course)';
+    bar.innerHTML=btn('tour-back','← Back','','title="'+(part?'Previous diagram':'Return to the collection')+'"')+
+      '<strong>Part '+(part+1)+' of 4</strong>'+btn('tour-next','Next →','',part===3?'disabled':'')+
+      btn('portrait',layoutStyle==='Portrait'?'View standard Cayley graph':'View '+artist,'tint');
+  }
   function graphCollection(tab){
     const card=(id,caption)=>{
       const t=sequenceList.find(t=>t.id===id);
       return '<a class="task" href="#player/'+id+'">'+preview(t)+'<b>'+groupName(t.title)+'</b><small>'+
-        (caption||t.label)+'</small></a>';
+        (tab==='cabley'?'Part '+(tour.indexOf(id)+1)+' of 4':'Order '+t.order)+' · '+(caption||t.label)+'</small></a>';
     };
     if(tab==='cabley'){
       const pair=(left,right)=>'<div class="grid portraits">'+[left,right].map(([id,label])=>
         card(id,label).replace('#player/'+id+'"','#player/'+id+'/graph"')).join('')+'</div>';
-      return '<h3>Douglas Hofstadter’s “cabley diagrams”</h3>'+
-        '<p>In Bologna, Doug noticed that a whole coset could travel together along a bundle of parallel edges. He called these bundles cables. Follow the twelve green strands in the first drawing, then look for bundles of four in both.</p>'+
+      return '<h3>Douglas Hofstadter’s “Cabley” diagrams</h3>'+
+        '<p>During his 2001–02 sabbatical in Bologna, Doug Hofstadter noticed that a whole coset could travel together along a bundle of parallel edges. He called these bundles “cables.” The discovery helped inspire his course <i>Visual Group Theory and Galois Theory</i> at Indiana University. In Doug’s first drawing, follow the twelve green strands. Then look for bundles of four in both drawings.</p>'+
         pair(['s4/9','Two triangles · A₄ and its other coset'],['s4/10','Six copies of the Klein four-group'])+
         '<h3>In memory of Francisco Lara-Dammer</h3>'+
-        '<p>In Doug’s class at Indiana University, Francisco drew the sixty elements of A₅ against a night sky. Pick a decagon or a triangle. Where do its edges go? The strands fan out. A₅ has no nontrivial proper normal subgroup.</p>'+
+        '<p>In Doug’s course at Indiana University, his doctoral student Francisco Lara-Dammer drew the sixty elements of A₅ against a night sky. Pick a decagon or a triangle. Where do its edges go? The strands fan out. Since A₅ has no nontrivial proper normal subgroup, you won’t find “cables” in any of its Cayley graphs.</p>'+
         pair(['a5/4','Six decagons'],['a5/5','Twenty triangles'])+
         '<p>Open a drawing to walk its edges. Choose <b>Back to step 0</b> on a first visit to build it from the free group.</p>';
     }
@@ -3178,7 +3192,7 @@ if(typeof module!=='undefined')module.exports=Projection;
   function gallery(tab){
     const collection=['polyhedra','diquaternion','cabley'].includes(tab);
     const isExplore=collection||['collapse','mystery','regular','example'].includes(tab);
-    const menu=isExplore?[['collapse','Collapse to {e}'],['mystery','Hidden groups'],['regular','Cayley or not?'],['cabley','Cabley diagrams'],['polyhedra','Polyhedra'],['diquaternion','Diquaternion groups'],['example','More experiments']]:[['build','Build a target'],['trim','Remove relations']];
+    const menu=isExplore?[['collapse','Collapse to {e}'],['mystery','Hidden groups'],['regular','Cayley or not?'],['cabley','“Cabley” diagrams'],['polyhedra','Polyhedra'],['diquaternion','Diquaternion groups'],['example','More experiments']]:[['build','Build a target'],['trim','Remove relations']];
     const tabs='<div class="tabs">'+menu.map(([k,v])=>btn(k,v,tab===k?'active':'')).join('')+'</div>';
     if(collection){modal('Explore',tabs+graphCollection(tab),true);return}
     const list=lists[tab];
@@ -3285,7 +3299,9 @@ if(typeof module!=='undefined')module.exports=Projection;
     Diagram.setIdentity(identity);
     target=goal?A.target(goal):mode==='player'?A.target(item):null;
     resetColors();
-    if(item?.id==='c6xc2/2')layoutStyle='Rings';    view=mode==='build'?'target':mode==='regular'?'both':'mine';
+    if(item?.id==='c6xc2/2')layoutStyle='Rings';
+    tourControls();
+    view=mode==='build'?'target':mode==='regular'?'both':'mine';
     $('#board').classList.toggle('study',mode==='regular');
     $('#board h2').textContent=mode==='regular'?'Regularity test':'Cayley graph';
     inspectRow=mode==='regular'?names.length:0;start=0;fibers=false;
@@ -3411,7 +3427,7 @@ if(typeof module!=='undefined')module.exports=Projection;
     }catch{fallback()}
   }
   function solve(animate,refresh=false,moving=false,quotient){
-    if(mode==='player'&&!refresh)view='mine';
+    if(mode==='player'&&!refresh){view='mine';if(layoutStyle==='Portrait')layoutStyle=''}
     const old=model?.graph;
     const prev=(animate||moving)&&old&&!quotient?old.nodes.map(p=>p.w):[];
     busy=true;
@@ -3627,6 +3643,7 @@ if(typeof module!=='undefined')module.exports=Projection;
     if(!model)return;
     if(reset){zoom=1;pan=[0,0]}
     $('[data-action=labels]').hidden=false;
+    tourControls();
     if(mode==='regular'){studyDraw();return}
     $('#switch').hidden=!goal;
     $('#switch').innerHTML=goal?[['mine','Your graph'],['target','Target · '+goal.name],['both','Both']].map(([k,v])=>btn(k,v,view===k?'active':'')).join(''):'';
@@ -3674,7 +3691,7 @@ if(typeof module!=='undefined')module.exports=Projection;
     $('#caption').textContent=G.depth?'Drag to rotate · 12 squares, 8 hexagons, 6 octagons':detail+(G.edges.some(e=>e.two)?' · Lines without arrows go both ways':'');
     const w=targetOnly?targetWalk:walk;
     const here=G.nodes[G.here];
-    const art=G.style!=='Words'&&!G.paint&&Portraits[G.shape];
+    const art=G.style==='Portrait'&&!G.paint&&Portraits[G.shape];
     const colors=art?.colors||['#df2621','#163ff1','#259403'];
     const palette=art?.symbols?['#cf2150','#0078c3','#555c69']:colors;
     const keys=art?.symbols&&G.shape==='triangles'?['#697382','#298400']:palette;
@@ -3684,7 +3701,7 @@ if(typeof module!=='undefined')module.exports=Projection;
     });
     if(G.shape==='heisenberg')$('#caption').textContent='c = '+fmt([-2,-1,2,1])+' is central. In Center view a third turn multiplies by c.';
     $('[data-action=labels]').hidden=!!art?.symbols;
-    if(art?.symbols)$('#caption').textContent='Francisco Lara-Dammer · Orders 2 (rectangle), 3 (triangle), 5 (pentagon or star) · Choose Words for labels';
+    if(art?.symbols)$('#caption').textContent='Francisco Lara-Dammer · Orders 2 (rectangle), 3 (triangle), 5 (pentagon or star) · Choose the standard graph for labels';
     if(art?.names)$('#caption').textContent='Douglas Hofstadter · The green and blue edges within each quartet show '+fmt([2,3,2])+' and '+fmt([3,2,3,2])+'.';
     const products=art?.names?Portraits.products.map((v,i)=>btn('product',math(fmt(v)),'',
       'data-index="'+i+'" style="color:'+(i?'#126cc7':'#06774a')+';background:white"')).join(''):'';
@@ -3917,6 +3934,7 @@ if(typeof module!=='undefined')module.exports=Projection;
   document.addEventListener('change',e=>{
     if(e.target===highlight&&highlight.checked)motionMerge.checked=true;
     if(e.target===motionMerge&&!motionMerge.checked)highlight.checked=false;
+    if(e.target.id==='color-nodes'&&colorNodes.checked&&layoutStyle==='Portrait')layoutStyle='';
     if(e.target.id==='layout'){layoutStyle=e.target.value;draw(true);return}
     if([colorGroup,colorNodes,originalWords].includes(e.target)){
       if(e.target!==originalWords)pinned=null;
@@ -3947,7 +3965,22 @@ if(typeof module!=='undefined')module.exports=Projection;
       case 'free':location.hash='free';break;
       case 'rank':location.hash=i===2?'free':'free/'+i;break;
       case 'groups':groups();break;
+      case 'tour-back':case 'tour-next':{
+        const next=tour[tour.indexOf(activity.id)+(x==='tour-next'?1:-1)];
+        if(next)location.hash='player/'+next+'/graph';
+        else gallery('cabley');
+        break;
+      }
+      case 'portrait':
+        pauseSequence();
+        layoutStyle=layoutStyle==='Portrait'?'':'Portrait';
+        if(layoutStyle){
+          if(at!==rows.length)view='target';
+          colorNodes.checked=false;
+        }
+        renderSequence();draw(true);break;
       case 'view-final':
+        if(layoutStyle==='Portrait')layoutStyle='';
         pauseSequence();view=view==='target'?'mine':'target';
         renderSequence();draw(true);break;
       case 'choose-series':chooseSeries(groupFor(b.dataset.key));break;

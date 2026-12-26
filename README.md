@@ -51,10 +51,10 @@ The player shows neighborhoods of radius 2 or 3 in the free group. After the inv
 
 ## Graph collections
 
-[Explore → Cabley diagrams](https://visual-algebra.github.io/presentations/#explore/cabley) brings together four interactive drawings. Select a portrait to walk it, or go back to step 0 and apply its defining relations.
+[Explore → “Cabley” diagrams](https://visual-algebra.github.io/presentations/#explore/cabley) brings together four interactive drawings. Use Next and Back to visit all four graphs. Each starts in standard notation. The drawing button switches to an interactive reconstruction of the artist’s version.
 
 - Douglas Hofstadter’s two S₄ drawings show cables of twelve strands between the cosets of A₄ and cables of four between cosets of V₄. In the first, a = (132), b = (13) and c = (12)(34). The second replaces a with (12). In both, the two other double transpositions are bcb and cbcb, shown as extra walk buttons. Products here read from left to right.
-- In memory of Francisco Lara-Dammer, two A₅ drawings use his night-sky palette. The symbols mark conjugacy classes. The circle is the identity, rectangles are involutions and triangles are elements of order three. The pentagons and stars distinguish the two classes of five-cycles. The interactive rendering assigns the central decagon’s symbols by conjugacy, exchanging one star and pentagon from the drawing. Choose **Words** to see element labels.
+- In memory of Francisco Lara-Dammer, two A₅ drawings use his night-sky palette. The symbols mark conjugacy classes. The circle is the identity, rectangles are involutions and triangles are elements of order three. The pentagons and stars distinguish the two classes of five-cycles. The interactive rendering assigns the central decagon’s symbols by conjugacy, exchanging one star and pentagon from the drawing. Choose **View standard Cayley graph** to see element labels.
 - In the decagon drawing the three involutions satisfy (ab)⁵ = (bc)⁵ = (ac)² = (abc)³ = e. The white edges from each decagon go two apiece to each other decagon. In the triangle drawing, the three green edges leaving a triangle have three different destinations.
 
 [Explore → Polyhedra](https://visual-algebra.github.io/presentations/#explore/polyhedra) collects 59 examples from 45 groups on the skeletons of convex polyhedra, including prisms and antiprisms. Compare S₄ and A₄ × C₂ on the truncated cube. Only S₄ of these two groups can use the truncated octahedron. Every inverse-closed three-element generating set of A₄ × C₂ gives a graph without four-cycles.

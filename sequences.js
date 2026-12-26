@@ -259,16 +259,16 @@ function sequences(catalog){
     ['d3xv4',6,'prism12','Dodecagonal prism'],['d4xc2',4,'prism8','Octagonal prism']
   ])triple(id,shape,label,'stc','s2,t2,(st)'+n+',c2,sc=cs,tc=ct',
     'Alternate the two reflections around the rim. A green step takes you to the other copy.');
-  triple('s4','cables','Cabley diagrams · Two triangles','abc','a3,b2,(ba)2,c2,(bac)2,(ac)3',
-    'Douglas Hofstadter’s cabley diagram of S₄. Follow the twelve green strands from A₄ to its other coset, then look for cables of four inside each triangle.');
-  triple('s4','wheel','Cabley diagrams · Six cosets','abc','a2,b2,c2,(ab)3,(ac)2,(bca)3',
-    'Douglas Hofstadter’s second cabley diagram. The top four vertices form V₄. Follow a purple or orange cable to see where all four land.');
+  triple('s4','cables','“Cabley” diagrams · Two triangles','abc','a3,b2,(ba)2,c2,(bac)2,(ac)3',
+    'Douglas Hofstadter’s “cabley” diagram of S₄. In the original drawing, follow the twelve green strands from A₄ to its other coset, then look for cables of four inside each triangle.');
+  triple('s4','wheel','“Cabley” diagrams · Six cosets','abc','a2,b2,c2,(ab)3,(ac)2,(bca)3',
+    'Douglas Hofstadter’s second “cabley” diagram. The top four vertices form V₄. In the original drawing, follow a purple or orange cable to see where all four land.');
   triple('a5','decagons','Six decagons · Francisco Lara-Dammer','abc','a2,b2,c2,(ab)5,(bc)5,(ac)2,(abc)3',
-    'Francisco Lara-Dammer’s six decagons. Trace the ten white edges from the middle decagon. How many reach each of the other five?');
+    'Francisco Lara-Dammer’s six decagons. In the original drawing, trace the ten white edges from the middle decagon. How many reach each of the other five?');
   const alternating=groups.find(t=>t.id==='a5');
   alternating.options.push({id:'a5/5',groupId:'a5',title:alternating.name,order:60,portrait:'triangles',
     label:'Twenty triangles · Francisco Lara-Dammer',names:['a','b'],rules:['a3','b2','(ab)5'],
-    hint:'Francisco Lara-Dammer’s twenty triangles. Follow the three green edges from any triangle. Why do they lead to three different triangles?'});
+    hint:'Francisco Lara-Dammer’s twenty triangles. In the original drawing, follow the three green edges from any triangle. Why do they lead to three different triangles?'});
   return groups;
 }
 if(typeof module!=='undefined')module.exports=sequences;

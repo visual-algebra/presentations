@@ -14,7 +14,6 @@ const Diagram=(()=>{
   function layouts(G){
     const P=G.nodes,N=P.length;
     if(G.shape==='heisenberg')return ['Triangles','Center'];
-    if(portraits[G.shape])return ['Portrait','Words'];
     if(G.sites&&G.shape==='octahedral')return ['Octagon','Hexagon','Square','3D'];
     if(!G.full||G.xy||G.rank!==2)return [];
     const n=orbit(P,1).length,m=orbit(P,2).length;
@@ -446,9 +445,9 @@ const Diagram=(()=>{
   function draw(G,names,labels=true,mini=false){
     const {nodes:P,edges:E,missing}=G;
     const box=layout(G),parallel=new Set(E.map(e=>[Math.min(e.i,e.j),Math.max(e.i,e.j),e.c].join()));
-    if(portraits[G.shape]&&G.style!=='Words'&&!G.paint)
+    if(portraits[G.shape]&&G.style==='Portrait'&&!G.paint)
       return portraits.render(G,portraits[G.shape],mini,labels,box,p=>vertexLabel(p,names));
-    const aligned=alignedRings(G),tip=mini?Math.max(26,box.height*.071):13;
+    const aligned=alignedRings(G),tip=mini?Math.max(26,box.height*(portraits[G.shape] ? .032 : .071)):13;
     if(aligned){
       Object.assign(box,{x:0,y:0,width:510,height:510});
       for(const p of P){

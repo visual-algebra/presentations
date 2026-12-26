@@ -3,7 +3,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
 const scripts = [];
-const page = read('index.html')
+// Update asset URLs whenever a shipped script or stylesheet changes.
+const source=read('index.html');
+const versioned=source.replace(/(href|src)="([\w.-]+\.(?:js|css))(?:\?v=[a-f0-9]+)?"/g,(_,attr,file)=>{
+  const version=require('node:crypto').createHash('sha256').update(read(file)).digest('hex').slice(0,12);
+  return attr+'="'+file+'?v='+version+'"';
+});
+if(versioned!==source)fs.writeFileSync(path.join(__dirname,'index.html'),versioned);
+const page = versioned.replace(/\?v=[a-f0-9]{12}"/g,'"')
   .replace(/^.* data-goatcounter="[^"]+"[^\n]*\n/gm, '')
   .replace(/<link rel="stylesheet" href="([^"]+)">/g, (_,file) => {
     const css = read(file).replace(/url\("(fonts\/[^"]+\.woff2)"\)/g, (_,font) =>
