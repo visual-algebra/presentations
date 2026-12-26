@@ -129,7 +129,7 @@
   function groups(){
     const sorted=directory.slice().sort((a,b)=>a.order-b.order);
     const example=s=>'<a class="group-choice" href="#player/'+s.id+'">'+preview(s)+
-      '<b>'+groupName(s.title)+'</b><small>'+s.label+'</small></a>';
+      '<b>'+groupName(s.title)+'</b><small>Order '+s.order+' · '+s.label+'</small></a>';
     modal('Choose a group','<div class="group-search"><input type="search" id="find-group" aria-label="Find a group" placeholder="Search by name, order or graph"><span id="matches"></span></div>'+
       '<section id="triples"><h3>Three generators<button type="button" id="show-triples" class="link" aria-expanded="false"></button></h3><div></div></section>'+
       '<h3>All groups</h3><div class="all-groups">'+sorted.map(groupCard).join('')+'</div>',true);

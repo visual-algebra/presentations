@@ -16,6 +16,9 @@ const {pathToFileURL}=require('node:url');
   assert.equal(await page.locator('.all-groups button').count(),104);
   await click('#show-triples');
   assert.equal(await page.locator('#triples a').count(),47);
+  const previews=await page.locator('#triples a').evaluateAll(cards=>cards.map(card=>[
+   card.querySelector('small').textContent,card.querySelectorAll('.vertex').length]));
+  for(const [caption,n] of previews)assert.ok(caption.startsWith('Order '+n+' · '),caption);
   await shot('all3');
   await page.locator('#triples a').nth(15).scrollIntoViewIfNeeded();await shot('more3');
   await page.locator('#triples a').last().scrollIntoViewIfNeeded();await shot('last3');
