@@ -18,7 +18,7 @@
   all('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
   const btn=(action,label,cls='',attr='')=>'<button type="button" data-action="'+action+'" class="'+cls+'" '+attr+'>'+label+'</button>';
   const ic=(action,key,label,attr='')=>btn(action,icon(key,16),'','title="'+label+'" aria-label="'+label+'" '+attr);
-  const groupName=s=>s.replaceAll('C₂³','<span>C<span class="scripts"><span>₂</span><span>³</span></span></span>');
+  const groupName=s=>s.replace(/C([₂₃₄])([²³])/g,'<span>C<span class="scripts"><span>$1</span><span>$2</span></span></span>');
   const math=s=>'<span class="math">'+s+'</span>';
   // Keep paths chronological in the engine, regardless of notation.
   let rtl=get('rtl')==='yes';
@@ -26,11 +26,13 @@
   let identity='e';
   const fmt=(w,pair=names,unit=identity)=>w.length===0?unit:A.format(rtl&&!w.big?w.slice().reverse():w,pair);
   function eq(r,pair=names,unit=identity){
-    // Retain the face periods in the printed mirror presentations.
-    const left=fmt(r.l,pair,unit);
-    const word=pair.length===3&&left.length<=8?left.replace(/^([a-z]{2,4}?)\1+$/, (s,base)=>
-      '('+base+')'+'⁰¹²³⁴'[s.length/base.length]):left;
-    return word+' = '+fmt(r.r,pair,unit);
+    function side(w){
+      const text=fmt(w,pair,unit);
+      if(pair.length!==3)return text;
+      return text.replace(/^([a-z]{2,4}?)\1+$/,(s,base)=>
+        '('+base+')'+[...String(s.length/base.length)].map(n=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[n]).join(''));
+    }
+    return side(r.l)+' = '+side(r.r);
   }
   const actionText=a=>typeof a==='string'?a:a.label+eq(a.row);
   const note=()=>rtl?'<p><b>Notation</b> The written explanation below reads products from left to right.</p>':'';
@@ -73,7 +75,9 @@
   const directory=sequences(C);
   const groupFor=key=>directory.find(t=>t.id===key);
   const sequenceList=directory.flatMap(t=>t.options);
-  const triples=directory.slice().sort((a,b)=>a.order-b.order).flatMap(t=>t.options.filter(s=>s.shape));
+  const featured=['cube','permutahedron','nauru','octahedral'];
+  const triples=sequenceList.filter((s,i)=>s.shape&&sequenceList.findIndex(t=>t.shape===s.shape)===i)
+    .sort((a,b)=>Number(featured.includes(b.shape))-Number(featured.includes(a.shape))||a.order-b.order);
   let playing=false,autoTimer,animationEnd=0,playMode='manual',dragIndex=-1;
   const speed=$('#speed'),highlight=$('#highlight-merges');
   speed.oninput=()=>{
@@ -87,6 +91,7 @@
     return '<svg viewBox="'+[b.x-b.width/2,b.y-b.height/2,b.width,b.height].join(' ')+'" aria-hidden="true">'+html+'</svg>';
   };
   function preview(t){
+    if(t.cyclic)t=t.options[0];
     const G=A.graph(A.target(t));
     if(t.shape)Triples.mark(G,t);
     return thumb(G,t.names);
@@ -120,10 +125,10 @@
   }
   function groups(){
     const sorted=directory.slice().sort((a,b)=>a.order-b.order);
-    const examples=triples.map(s=>'<a class="group-choice" href="#player/'+s.id+'">'+preview(s)+
-      '<b>'+groupName(s.title)+'</b><small>'+s.label+'</small></a>').join('');
+    const example=s=>'<a class="group-choice" href="#player/'+s.id+'">'+preview(s)+
+      '<b>'+groupName(s.title)+'</b><small>'+s.label+'</small></a>';
     modal('Choose a group','<div class="group-search"><input type="search" id="find-group" aria-label="Find a group" placeholder="Search by name, order or graph"><span id="matches"></span></div>'+
-      '<section id="triples"><h3>Three generators</h3><div>'+examples+'</div></section>'+
+      '<section id="triples"><h3>Three generators<button type="button" id="show-triples" class="link" aria-expanded="false"></button></h3><div></div></section>'+
       '<div class="all-groups">'+sorted.map(groupCard).join('')+'</div>',true);
     const field=$('#find-group'),cards=all('.all-groups .group-choice');
     const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/[×⋊]/g,'x').replace(/[^a-z0-9]/g,'');
@@ -131,16 +136,23 @@
       const q=normalize(field.value);
       let count=0;
       sorted.forEach((t,i)=>{
-        const aliases={c2x3:'C2xC2xC2',s4:'truncated cube truncated octahedron rhombicuboctahedron',a4:'truncated tetrahedron cuboctahedron',dic6xc2:'Dic6xC2',dic8:'Q16',q32:'Dic16',d3:'S3',sl23:'SL2Z3 binary tetrahedral'};
+        const aliases={c4xv4:'C4xC2xC2 C4xC22',c6xv4:'C6xC2xC2 C6xC22',c8xv4:'C8xC2xC2 C8xC22',d3xv4:'D3xC2xC2 D3xC22',c3x3:'C3xC3xC3',c2x3:'C2xC2xC2',s4:'truncated cube truncated octahedron rhombicuboctahedron',a4:'truncated tetrahedron cuboctahedron',dic6xc2:'Dic6xC2',dic8:'Q16',q32:'Dic16',d3:'S3',sl23:'SL2Z3 binary tetrahedral'};
         const ok=!q||(+q===t.order)||(!/^\d+$/.test(q)&&[t.name,t.key,aliases[t.id],...t.options.filter(s=>s.shape).map(s=>s.label)].some(x=>x&&normalize(x).includes(q)));
         cards[i].hidden=!ok;if(ok)count++;
       });
-      all('#triples a').forEach((a,i)=>{
-        const s=triples[i];
-        a.hidden=!!q&&+q!==s.order&&(!/[a-z]/.test(q)||![s.title,s.groupId,s.label].some(x=>normalize(x).includes(q)));
-      });
-      $('#triples').hidden=!$('#triples a:not([hidden])');
+      const toggle=$('#show-triples'),expanded=toggle.getAttribute('aria-expanded')==='true';
+      toggle.hidden=!!q;
+      toggle.textContent=expanded?'Show fewer':'All '+triples.length+' graphs →';
+      const matches=q?triples.filter(s=>+q===s.order||/[a-z]/.test(q)&&
+        [s.title,s.groupId,s.label].some(x=>normalize(x).includes(q))):expanded?triples:triples.slice(0,4);
+      $('#triples>div').innerHTML=matches.map(example).join('');
+      $('#triples').hidden=!matches.length;
       $('#matches').textContent=count+' '+(count===1?'group':'groups');
+    };
+    $('#show-triples').onclick=e=>{
+      const b=e.currentTarget;
+      b.setAttribute('aria-expanded',b.getAttribute('aria-expanded')!=='true');
+      field.oninput();
     };
     field.oninput();field.focus();
 
@@ -148,7 +160,7 @@
   function chooseSeries(t){
     const choices=t.options.map((s,i)=>{
       const rels=s.rules.flatMap(r=>A.parse(r,s.names)).map(r=>eq(r,s.names,t.identity));
-      const art=s.shape||['s4','a4','a5','sl23'].includes(t.id)?preview(s):'<span class="num">'+(i+1)+'</span>';
+      const art=t.cyclic||s.shape||['s4','a4','a5','sl23'].includes(t.id)?preview(s):'<span class="num">'+(i+1)+'</span>';
       return '<a href="#player/'+s.id+'" class="sequence-choice">'+art+'<span><b>'+s.label+'</b>'+math('⟨'+s.names.join(', ')+' | '+rels.join(', ')+'⟩')+'</span><span>→</span></a>';
     }).join('');
     modal(t.name+' · Choose a presentation','<div class="picker-header">'+preview(t)+'<span>Order '+t.order+' · '+choicesFor(t)+'<br>'+btn('groups','Change group','link')+'</span></div>'+choices);
@@ -306,7 +318,7 @@
     if($('#board').classList.contains('expanded'))expand();
     $('#plot').replaceChildren();$('#walk').replaceChildren();$('#switch').replaceChildren();
     const [kind,group,index,previewMode]=location.hash.slice(1).split('/');
-    const k=kind==='player'?group+'/'+(index||'0'):group;
+    const k=kind==='player'?(index?group+'/'+index:groupFor(group)?.options[0].id):group;
     const list=kind==='player'?sequenceList:lists[kind];
     const item=Array.isArray(list)&&list.find(t=>t.id===k);
     if(id)memory.set(id,{log,at});

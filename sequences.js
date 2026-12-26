@@ -60,10 +60,40 @@ function sequences(catalog){
       add('Two paths to a cube','a3=b3,b3,ab=ba');
     }
     for(const version of t.versions||[])add(...version);
-    groups.push({...t,options});
+    // Keep the existing numeric links for alternative generating pairs.
+    // A direct product of coprime cyclic factors gives independent rings.
+    const cyclic=/^C\d+$/.test(t.key)||['c6','torus'].includes(t.id);
+    if(cyclic){
+      const n=t.order;
+      if(n===3){
+        options.length=0;
+        add('One red cycle','a3','a');
+        add('Two periods','a6,a9','a');
+        add('Equal powers','a5=a2','a');
+      }else{
+        options[0].label=n===6?'Two triangles':n===12?'Four triangles':'A cycle and a jump';
+        add('One red cycle','a'+n,'a');
+        let preferred=options.at(-1);
+        const gcd=(a,b)=>b?gcd(b,a%b):a;
+        const layers=[2,3,4,5].find(m=>n%m===0&&m<=n/m&&gcd(m,n/m)===1);
+        if(layers){
+          const rules='a'+n/layers+',b'+layers+',ab=ba';
+          preferred=options.find(s=>s.rules.join(',')===rules);
+          if(!preferred){add('Coprime factors',rules);preferred=options.at(-1)}
+          preferred.label=layers+' rings of '+n/layers;
+        }else if(n>=8){
+          const m=[2,3,5].find(d=>n%d===0);
+          if(m){
+            add(m+' staggered rings','a'+n/m+',b'+m+'=a');
+            preferred=options.at(-1);
+          }
+        }
+        options.splice(options.indexOf(preferred),1);options.unshift(preferred);
+      }
+    }
+    groups.push({...t,options,cyclic});
   }
-  // Keep triples in the guided player. The two-generator target and
-  // Free play libraries stay independent of these marked presentations.
+  // These marked triples are also the color targets in three-generator Free play.
   const cube={id:'c2x3',key:'C2x3',name:'C₂³',order:8,identity:'1',options:[]};
   groups.push(cube);
   function triple(id,shape,label,letters,rules,hint){
@@ -81,6 +111,74 @@ function sequences(catalog){
     'Use a = (14), b = (13), c = (12). Leave the last relation until the end. Are the three hexagon relations enough?');
   triple('s4xc2','octahedral','Truncated cuboctahedron','stu','s2,t2,u2,(st)4,(tu)3,(su)2',
     'Three mirrors generate all the symmetries of a cube. Which pairs trace squares, hexagons and octagons?');
+  // One marked action per Explorer diagram. The different equations
+  // below keep the generator colors fixed while changing intermediate groups.
+  function addSet(key,name,order,letters,label,rules,alternatives,hint,shape=key){
+    const id=key.toLowerCase();
+    if(!groups.some(g=>g.id===id))groups.push({id,key,name,order,identity:'1',options:[]});
+    triple(id,shape,label,letters,rules,hint);
+    for(const [title,other] of alternatives)triple(id,shape,title,letters,other,hint);
+  }
+  for(const [key,name,n,m,k] of [
+    ['C4xV4','C₄ × V₄',4,2,2],['C6xV4','C₆ × V₄',6,2,2],
+    ['C8xV4','C₈ × V₄',8,2,2],['C4xC4xC2','C₄² × C₂',4,4,2],
+    ['C3x3','C₃³',3,3,3],['C6xC3','C₆ × C₃',3,3,2]
+  ]){
+    const commute=',ab=ba,ac=ca,bc=cb';
+    const diagonal=m%k===0?'(ab)'+n+',(bc)'+m+',c'+k:'(ab)3,b3,c2';
+    addSet(key,name,n*m*k,'abc','Coordinate cycles','a'+n+',b'+m+',c'+k+commute,[
+      ['Diagonal periods',diagonal+commute],
+      ['Shared powers','a'+n+'=b'+m+',b'+m+'=c'+k+',c'+k+commute]
+    ],'Which cycles close if you impose the commuting relations first? Compare the coordinate and diagonal periods.');
+  }
+  triple('c2x3','cube','Square faces','abc','a2,b2,c2,(ab)2,(ac)2,(bc)2',
+    'Once two generators are involutions, why does a square face force them to commute?');
+  triple('c2x3','cube','Diagonal periods','abc','(ab)2,(bc)2,c2,ab=ba,ac=ca,bc=cb',
+    'Recover the orders of b and a from the diagonal steps.');
+  for(const [key,name,n,k] of [
+    ['D4xC2','D₄ × C₂',4,2],['D3xV4','D₃ × V₄',6,2],['D4xC3','D₄ × C₃',4,3],
+    ['D3xC4','D₃ × C₄',3,4],['D3xC5','D₃ × C₅',3,5],['D5xC3','D₅ × C₃',5,3]
+  ]){
+    const tail=',c'+k+',rc=cr,fc=cf';
+    addSet(key,name,2*n*k,'rfc','Rotation, reflection and central step','r'+n+',f2,frf=r^-1'+tail,[
+      ['Two involutions','r'+n+',f2,(rf)2'+tail],
+      ['Positive power','r'+n+',f2,rf=fr'+(n-1)+tail]
+    ],key==='D3xV4'?'Combine the order-three rotation with one central flip to get r of order six. Its cube recovers the flip.':
+      'Which two layers does the central step connect? Try adding its commutation rules last.');
+  }
+  for(const [key,name,n,k,letters] of [
+    ['Q8xC2','Q₈ × C₂',4,2,'ijc'],['Q8xC3','Q₈ × C₃',4,3,'rsc'],['Dic6xC2','Dic₆ × C₂',6,2,'rsc']
+  ]){
+    const [a,b]=letters,half=a+n/2,tail=',c'+k+','+a+'c=c'+a+','+b+'c=c'+b;
+    addSet(key,name,2*n*k,letters,key==='Dic6xC2'?'Dic₆ × C₂':'A central factor',
+      a+n+','+b+'2='+half+','+a+b+a+'='+b+tail,[
+        ['Two shared powers',half+'='+b+'2,('+a+b+')2='+half+tail],
+        ['Conjugation',b+'2='+half+','+b+a+'='+a+'^-1'+b+tail]
+      ],'The first two generators share a power. Can you recover the order of the first without its power relation?');
+  }
+  for(const [key,name,n] of [['DQ8','DQ₈',4],['DQ16','DQ₁₆',8]]){
+    const half='(yx)'+n/2;
+    addSet(key,name,4*n,'yxz','Three involutions','y2,x2,z2,'+half+'=(xz)2,(xz)2=(zy)2,(yx)'+n,[
+      ['A hidden quaternion subgroup','y2,x2,z2,'+half+'=(zx)2,(yx)(zx)(yx)=zx'],
+      ['A shared half-turn','y2,x2,z2,(yx)'+n+',(zx)2='+half+',(zy)2='+half]
+    ],'Alternate red and blue around the rim. Compare the half-turn with the square of each other pair.');
+  }
+  addSet('C3rtD3','C₃ ⋊ D₃',18,'rcf','Two inverted cycles','r3,c3,f2,rc=cr,frf=r2,fcf=c2',[
+    ['Reflected steps','r3,c3,f2,(rf)2,(cf)2,rc=cr'],
+    ['Conjugation','r3,c3,f2,fr=r^-1f,fc=c^-1f,rc=cr']
+  ],'Compare this graph with D₃ × C₃. Does the green step reverse one cycle or both?');
+  addSet('D3xC3','D₃ × C₃',18,'rcf','One inverted cycle','r3,c3,f2,rc=cr,frf=r2,fc=cf',[
+    ['Central triangles','r3,c3,f2,(rf)2,rc=cr,fc=cf']
+  ],'Compare this graph with C₃ ⋊ D₃. Which cycles keep their orientation after a flip?');
+  addSet('C3rtD4','C₃ ⋊ D₄',24,'arf','Nested squares','a3,r4,f2,frf=r3,ra=a2r,fa=af',[
+    ['A square and a flip','a3,r4,f2,(rf)2,ra=a^-1r,fa=af']
+  ],'Which of the square symmetries reverses the red triangles?');
+  for(const [key,name,n] of [['A4xC2','A₄ × C₂',3],['S4xC2','S₄ × C₂',4]]){
+    addSet(key,name,n===3?24:48,'abc',n===3?'Tetrahedral rotations and inversion':'Truncated cube prism',
+      'a3,b2,(ab)'+n+',c2,ac=ca,bc=cb',[
+        ['Inversion and a diagonal','a3,b2,(ab)'+n+',c2,ac=ca,(bc)2']
+      ],'Follow the green edges between the two copies of the rotation group.',key==='S4xC2'?'prism':key);
+  }
   return groups;
 }
 if(typeof module!=='undefined')module.exports=sequences;

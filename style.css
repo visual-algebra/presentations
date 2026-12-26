@@ -447,3 +447,4 @@ dialog .heading .tools{margin-left:auto}
   #board .heading:has(#view-final:not([hidden])){height:auto;padding-top:10px}
   #pace{gap:6px;font-size:12px}
 }
+#triples h3{display:flex;justify-content:space-between;align-items:center}

@@ -13,11 +13,13 @@ const Diagram=(()=>{
   function layouts(G){
     const P=G.nodes,N=P.length;
     if(G.sites&&G.shape==='octahedral')return ['Octagon','Hexagon','Square','3D'];
-    if(!G.full||G.xy||G.rank!==2||![6,12].includes(N))return [];
+    if(!G.full||G.xy||G.rank!==2)return [];
     const n=orbit(P,1).length,m=orbit(P,2).length;
     if(n*m!==N||Math.min(n,m)<2||P[P[0].next[1]].next[2]!==P[P[0].next[2]].next[1])return [];
-    if(N===12&&Math.min(n,m)===2)return [];
-    return N===6?['Rings','Circle','Grid']:['Grid','Circle'];
+    // Only coprime periods yield a single cycle through all mn sites.
+    for(let d=2;d<=Math.min(n,m);d++)if(n%d===0&&m%d===0)return [];
+    if(n===3&&m===4)return ['Grid','Circle','Rings'];
+    return n>=m&&m<=5?['Rings','Circle','Grid']:[];
   }
   function layout(G){
     const {nodes:P,edges:E,full}=G,N=P.length;
@@ -99,6 +101,25 @@ const Diagram=(()=>{
         }
       }
       const choices=layouts(G);
+      // In a prime-power cycle the blue generator can advance one layer
+      // at a time, returning one red step further around after a full turn.
+      const root=Number.isInteger(layers)&&layers>=2&&layers<=5&&n>=3&&m===N&&
+        orbit(P,2)[layers]===P[0].next[1];
+      const concentric=choices.length&&(choices.includes(G.style)?G.style:choices[0])==='Rings';
+      if(root||concentric&&(m>2||n>12)){
+        let row=orbit(P,1);
+        for(let j=0;j<layers;j++){
+          ring(row,Math.max(93,12*n)+85*(layers-j-1),23,root?-tau*j/N:0);
+          row.forEach((v,i)=>{
+            P[v].cycle=1;
+            P[v].normal=Array(i).fill(1).concat(Array(j).fill(2));
+            P[v].product='rings';
+            P[v].wrap=layers>2&&j===layers-1?(root?-60:Math.max(78,36*(layers-1))):0;
+          });
+          row=row.map(i=>P[i].next[2]);
+        }
+        return;
+      }
       if(choices.length){
         const style=choices.includes(G.style)?G.style:choices[0];
         if(style!=='Rings'){
@@ -244,8 +265,18 @@ const Diagram=(()=>{
     }
     if(G.sites){
       G.xy=triples.project(G);
-      const r={cube:24,nauru:28,permutahedron:32,octahedral:G.depth?20:27}[G.shape];
+      const r={cube:24,nauru:28,permutahedron:32,octahedral:G.depth?20:27}[G.shape]||23;
       G.xy.forEach(([x,y],i)=>put(i,x,y,r));
+      if(['C6xV4','C8xV4'].includes(G.shape))P.forEach(p=>p.cycle=1);
+      // Use positive-power normal forms when the three cyclic factors
+      // give each vertex exactly once.
+      const lengths=[1,2,3].map(c=>orbit(P,c).length);
+      if(lengths.reduce((a,b)=>a*b)===N){
+        const forms=new Map();
+        orbit(P,1).forEach((x,a)=>orbit(P,2,x).forEach((y,b)=>orbit(P,3,y).forEach((z,c)=>
+          forms.set(z,Array(a).fill(1).concat(Array(b).fill(2),Array(c).fill(3))))));
+        if(forms.size===N)forms.forEach((w,i)=>P[i].normal=w);
+      }
     }else if(G.xy){
       G.xy.forEach(([x,y],i)=>put(i,x,y,N===20?14:N===12?17:22));
     }else if(G.rank===1){
@@ -349,7 +380,7 @@ const Diagram=(()=>{
     if(!Number.isInteger(shift))return false;
     const step=P[inner[0]].next[1]===inner[1]?1:-1;
     if(!inner.every((v,k)=>P[v].next[1]===inner[(k+n+step)%n]&&P[v].next[2]===outer[(k+shift)%n]))return false;
-    if(n===6&&shift===3&&step===-1)outer.forEach((v,k)=>{
+    if((step===1&&shift===0)||(n===6&&shift===3&&step===-1))outer.forEach((v,k)=>{
       // Keep shortest paths intact for the walk and collapse animations.
       P[v].normal=Array(k).fill(1);
       P[inner[k]].normal=P[v].normal.concat(2);
@@ -418,6 +449,7 @@ const Diagram=(()=>{
       }else if(aligned){
         if(!two&&Math.hypot(p.x,p.y)<150)bend=P.length>12?112:98;
       }else if(G.xy){
+        bend=edge.curve||0;
         if(G.shape==='cross'&&c===1&&d>200)bend=i===3?134:-134;
         if(['petersen','seven2','seven3'].includes(G.shape)&&i<P.length/2&&c===1)bend=d*(G.shape==='petersen'?.26:.10);
       }else if(G.rank===3&&E.some(e=>e.c!==c&&Math.min(e.i,e.j)===Math.min(i,j)&&Math.max(e.i,e.j)===Math.max(i,j))){

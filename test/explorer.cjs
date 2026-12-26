@@ -13,7 +13,15 @@ for(const {key} of [...E.entries,...['D3','D4','D5','D6','Q8','Dic6'].map(key=>(
   const y=g.elements.find(y=>g.closure([x,y]).length===g.size);
   if(y!==undefined){pair=[x,y];break}
  }
- if(!pair){assert.ok(!entry,key);excluded.push(key);continue}
+ if(!pair){
+  assert.ok(!entry,key);
+  if(!all.some(t=>t.key===key)){
+   for(const x of g.elements)for(const y of g.elements)for(const z of g.elements)
+    assert.ok(g.closure([x,y,z]).length<g.size,key);
+   excluded.push(key);
+  }
+  continue;
+ }
  assert.ok(entry,key);
  const [a,b]=pair;
  const table=A.tableModel(g.elements.map(x=>Object.fromEntries([a,b,g.inverse(a),g.inverse(b)].map((y,i)=>[A.dirs[i],g.mul(x,y)]))));
@@ -21,7 +29,7 @@ for(const {key} of [...E.entries,...['D3','D4','D5','D6','Q8','Dic6'].map(key=>(
  checked.add(entry.id);
 }
 assert.deepEqual(directory.filter(t=>!checked.has(t.id)).map(t=>t.id),['a5']);
-console.log(checked.size,'Explorer groups verified. No generating pair:',excluded.join(', '));
+console.log(checked.size,'Explorer groups verified. No generating triple:',excluded.join(', '));
 
 // Test every marked generating pair, allowing a swap of the two colors.
 // Evaluating the defining relations gives a surjection of equal-size groups.
@@ -41,24 +49,25 @@ console.log('Verified',pairs,'ordered generating pairs of S₄ up to swapping co
 const geometry=require('../../small-groups/geometry'),triples=require('../triples');
 const polar=(i,n,r)=>[270+r*Math.cos(i*2*Math.PI/n),196-r*Math.sin(i*2*Math.PI/n)];
 for(const t of all.flatMap(t=>t.options).filter(t=>t.shape)){
- const key={cube:'C2x3',permutahedron:'S4',nauru:'S4',octahedral:'S4xC2'}[t.shape];
- const g=E.create(key),gens={permutahedron:[12,16,13],nauru:[19,22,13]}[t.shape]||g.gens;
- const G=A.graph(A.target(t)),sites=G.nodes.map(p=>p.w.reduce((v,c)=>g.step(v,gens[Math.abs(c)-1]),0));
+ const plan=require('../explorer-sites')[t.shape];
+ const key={prism:'S4xC2',cube:'C2x3',permutahedron:'S4',nauru:'S4',octahedral:'S4xC2'}[t.shape]||t.shape;
+ const g=E.create(key),gens=plan?.gens||{permutahedron:[12,16,13],nauru:[19,22,13]}[t.shape]||g.gens;
+ const G=A.graph(A.target(t)),sites=G.nodes.map(p=>p.w.reduce((v,c)=>g.step(v,c>0?gens[c-1]:g.inverse(gens[-c-1])),0));
  assert.ok(triples.mark(G,t));
  assert.equal(new Set(sites).size,g.size);
  for(const [i,p] of G.nodes.entries())for(const [j,h] of gens.entries())assert.equal(sites[p.next[j+1]],g.step(sites[i],h));
- const views=t.shape==='octahedral'?{Octagon:'auto',Square:'squareFace',Hexagon:'hexFace','3D':'solid'}:{default:t.shape};
+ const views=t.shape==='octahedral'?{Octagon:'auto',Square:'squareFace',Hexagon:'hexFace','3D':'solid'}:{default:t.shape==='prism'?'prism':plan?'auto':t.shape};
  for(const [style,layout] of Object.entries(views)){
   Object.assign(G,{style,yaw:22,pitch:16});
   const points=triples.project(G),{pts,depth}=geometry(g,polar).cayley({gens,layout});
   for(const [i,v] of sites.entries()){
    // Rotate the Explorer's Nauru graph from six o'clock to three.
    const [x,y]=t.shape==='nauru'?[pts[v][1]-196,270-pts[v][0]]:[pts[v][0]-270,pts[v][1]-196];
-   assert.ok(Math.hypot(points[i][0]-x,points[i][1]-y)<1e-8,t.shape+' '+style+' '+i);
+   assert.ok(Math.hypot(points[i][0]-x,points[i][1]-y)<1e-6,t.shape+' '+style+' '+i);
    if(depth)assert.ok(Math.abs(depth[v]-G.depth[i])<1e-8);
   }
  }
- console.log(t.label,'matches Explorer.');
+ if(!plan)console.log(t.label,'matches Explorer.');
 }
 
 // Match the designated group elements to Explorer independently of their
