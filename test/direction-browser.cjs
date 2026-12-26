@@ -21,6 +21,8 @@ const {pathToFileURL}=require('node:url');
   async function checkExplanation(label){
    await click('[data-action=direction-help]');
    assert.equal(await p.innerText('#dialog h3:has-text("Current")'),label+' · Current');
+   const text=await p.innerText('#dialog');
+   for(const phrase of ['(123)(23) = (13)','(123)(23) = (12)','function composition','default in Visual Algebra'])assert.ok(text.includes(phrase),phrase);
    await p.keyboard.press('Escape');
   }
   await checkExplanation('Left to right');

@@ -3161,7 +3161,7 @@ if(typeof module!=='undefined')module.exports=Projection;
         '<p>During his 2001–02 sabbatical in Bologna, Doug Hofstadter noticed that a whole coset could travel together along a bundle of parallel edges. He called these bundles “cables.” The discovery helped inspire his course <i>Visual Group Theory and Galois Theory</i> at Indiana University. In Doug’s first drawing, follow the twelve green strands. Then look for bundles of four in both drawings.</p>'+
         pair(['s4/9','Two triangles · A₄ and its other coset'],['s4/10','Six copies of the Klein four-group'])+
         '<h3>In memory of Francisco Lara-Dammer</h3>'+
-        '<p>In Doug’s Fall 2002 course at Indiana University, his doctoral student Francisco Lara-Dammer drew the sixty elements of A₅ against a night sky. Pick a decagon or a triangle. Where do its edges go? The strands fan out. Since A₅ has no nontrivial proper normal subgroup, you won’t find “cables” in any of its Cayley graphs.</p>'+
+        '<p>In Doug Hofstadter’s Fall 2002 course at Indiana University, his doctoral student Francisco Lara-Dammer drew the sixty elements of A₅ against a night sky. Pick a decagon or a triangle. Where do its edges go? The strands fan out. Since A₅ has no nontrivial proper normal subgroup, you won’t find “cables” in any of its Cayley graphs.</p>'+
         pair(['a5/4','Six decagons'],['a5/5','Twenty triangles'])+
         '<p>Open a drawing to walk its edges. Choose <b>Back to step 0</b> on a first visit to build it from the free group.</p>';
     }
@@ -3967,8 +3967,10 @@ if(typeof module!=='undefined')module.exports=Projection;
       case 'direction-help':
         modal('How to read products',
           '<p>Start at the identity and follow '+math('a')+' first, then '+math('b')+'. How do you write that walk?</p>'+
-          '<h3>Left to right'+(rtl?'':' · Current')+'</h3><p>Write '+math('ab')+'. Each step multiplies on the right, so following '+math('g')+' from '+math('x')+' takes you to '+math('xg')+'.</p>'+
+          '<h3>Left to right'+(rtl?'':' · Current')+'</h3><p>This is the default in Visual Algebra. Write '+math('ab')+'. Each step multiplies on the right, so following '+math('g')+' from '+math('x')+' takes you to '+math('xg')+'.</p>'+
+          '<p><strong>'+math('(123)(23) = (13)')+'</strong><br>Apply '+math('(123)')+' first, then '+math('(23)')+'. Follow 1 through both steps, '+math('1 → 2 → 3')+'.</p>'+
           '<h3>Right to left'+(rtl?' · Current':'')+'</h3><p>Write '+math('ba')+'. Each step multiplies on the left, so following '+math('g')+' from '+math('x')+' takes you to '+math('gx')+'.</p>'+
+          '<p><strong>'+math('(123)(23) = (12)')+'</strong><br>Use the usual order of function composition. Just as in '+math('f(g(x))')+', the function on the right acts first. Apply '+math('(23)')+' first, then '+math('(123)')+'. Now '+math('1 → 1 → 2')+'.</p>'+
           '<p>Switching the direction rewrites your path and relations. You stay at the same vertex.</p>');
         break;
       case 'direction':switchDirection();break;
