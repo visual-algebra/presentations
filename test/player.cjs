@@ -77,3 +77,19 @@ for(const t of groups.flatMap(g=>g.options).filter(t=>t.shape||t.groupId==='agl1
  for(const [i,p] of G.nodes.entries())if(p.normal)
   assert.equal(p.normal.reduce((v,c)=>G.nodes[v].next[c],0),i,t.id);
 }
+
+// The binary octahedral group has a unique involution and quotient S₄.
+for(const t of groups.find(g=>g.id==='2o').options){
+ const M=A.target(t),G=A.graph(M),z=[1,1,1,1];
+ const involutions=G.nodes.filter(p=>p.w.length&&M.key(p.w.concat(p.w))===0);
+ assert.equal(involutions.length,1);
+ assert.equal(M.key(involutions[0].w),M.key(z));
+ const quotient=A.target({...t,order:24,rules:t.rules.concat('a4')});
+ assert.ok(A.isomorphic(quotient,A.target(groups.find(g=>g.id==='s4'))));
+ diagram.preview(G,t.names);
+ assert.equal(new Set(G.nodes.map(p=>[p.x,p.y].join())).size,48);
+ for(const p of G.nodes){
+  const q=z.reduce((v,c)=>G.nodes[v.next[c]],p);
+  assert.ok(Math.hypot(p.x+q.x,p.y+q.y)<1e-6);
+ }
+}

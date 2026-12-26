@@ -65,6 +65,10 @@ const Catalog=(()=>{
     ['Fifth power','r6,s4,sr=r5s','rs'],
     ['Shift the second generator','a6,(ab)4,aba=b','ab']
   ],'rs');
+  include('2O','Binary octahedral (2O)',48,'a4=b3,b3=(ab)2',[
+    ['Eight steps and a triangle','a8,b3,a4=(ab)2'],
+    ['A shared half-turn','a8,a4=b2,b2=(ab)3']
+  ]);
   include('SL23','SL₂(ℤ₃)',24,'a6,a3=b3,a3=(ab2)2',[
     ['Two shared powers','a3=b3,a3=(ab)2'],
     ['Braid on two elements of order three','a3,b3,aba=bab'],

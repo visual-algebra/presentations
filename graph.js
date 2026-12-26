@@ -70,7 +70,31 @@ const Diagram=(()=>{
       });
       return true;
     }
+    // Left multiplication by a rotates six octagons simultaneously.
+    // Each row gives a coset representative, radius and offset in eighth-turns.
+    function binaryOctahedral(){
+      if(N!==48||n!==8||![3,4,6].includes(m))return false;
+      const walk=(i,w)=>w.reduce((v,c)=>P[v].next[c],i);
+      const z=walk(0,[1,1,1,1]);
+      if(walk(0,Array(m===4?3:2).fill([1,2]).flat())!==z||
+        (m!==3&&walk(0,Array(m/2).fill(2))!==z))return false;
+      const rows=m===4?
+        [[[2],448,2.931],[[2,1],356,3.078],[[2,-1],264,2.087],[[2,1,1],172,3.975],[[2,1,1,2],80,.33]]:
+        m===3?
+        [[[2],448,.339],[[-2],356,-.698],[[2,-1],264,.97],[[-2,1],80,6.28],[[2,-1,2],172,1.537]]:
+        [[[2],448,.171],[[-2],356,5.283],[[2,-1],264,5.994],[[-2,1],172,6.259],[[2,-1,2],80,5.903]];
+      const red=orbit(P,1);
+      const sites=[[[],540,0],...rows].flatMap(([w,R,t])=>red.map((v,j)=>[walk(v,w),R,t+j]));
+      if(new Set(sites.map(s=>s[0])).size!==N)return false;
+      for(const [v,R,t] of sites){
+        put(v,...xy(R,-tau*t/8),24);
+        P[v].solid=true;
+        P[v].cycle=1;
+      }
+      return true;
+    }
     function finite(){
+      if(binaryOctahedral())return;
       if(N===1){put(0,0,0,32);return}
       if(N===2){put(0,-90,0,26);put(1,90,0,26);return}
       if(N===4&&n===4&&m===2){
@@ -447,7 +471,7 @@ const Diagram=(()=>{
     const box=layout(G),parallel=new Set(E.map(e=>[Math.min(e.i,e.j),Math.max(e.i,e.j),e.c].join()));
     if(portraits[G.shape]&&G.style==='Portrait'&&!G.paint)
       return portraits.render(G,portraits[G.shape],mini,labels,box,p=>vertexLabel(p,names));
-    const aligned=alignedRings(G),tip=mini?Math.max(26,box.height*(portraits[G.shape] ? .032 : .071)):13;
+    const aligned=alignedRings(G),tip=mini?Math.max(26,box.height*(portraits[G.shape]||P.length===48&&P[0].solid ? .032 : .071)):13;
     if(aligned){
       Object.assign(box,{x:0,y:0,width:510,height:510});
       for(const p of P){

@@ -139,7 +139,7 @@
       const q=normalize(field.value);
       let count=0;
       sorted.forEach((t,i)=>{
-        const aliases={c4xv4:'C4xC2xC2 C4xC22',c6xv4:'C6xC2xC2 C6xC22',c8xv4:'C8xC2xC2 C8xC22',d3xv4:'D3xC2xC2 D3xC22',c3x3:'C3xC3xC3',c2x3:'C2xC2xC2',s4:'Douglas Hofstadter cabley truncated cube truncated octahedron rhombicuboctahedron',a5:'Francisco Lara-Dammer triangles decagons',a4:'truncated tetrahedron cuboctahedron',a4xc2:'truncated cube',dic6xc2:'Dic6xC2',dic8:'Dic8',q32:'Dic16',d3:'S3',sl23:'SL2Z3 binary tetrahedral'};
+        const aliases={'2o':'binary octahedral group 2O double cover S4',c4xv4:'C4xC2xC2 C4xC22',c6xv4:'C6xC2xC2 C6xC22',c8xv4:'C8xC2xC2 C8xC22',d3xv4:'D3xC2xC2 D3xC22',c3x3:'C3xC3xC3',c2x3:'C2xC2xC2',s4:'Douglas Hofstadter cabley truncated cube truncated octahedron rhombicuboctahedron',a5:'Francisco Lara-Dammer triangles decagons',a4:'truncated tetrahedron cuboctahedron',a4xc2:'truncated cube',dic6xc2:'Dic6xC2',dic8:'Dic8',q32:'Dic16',d3:'S3',sl23:'SL2Z3 binary tetrahedral'};
         const ok=!q||(+q===t.order)||(!/^\d+$/.test(q)&&[t.name,t.key,aliases[t.id],...t.options.filter(s=>s.shape||s.portrait).map(s=>s.label)].some(x=>x&&normalize(x).includes(q)));
         cards[i].hidden=!ok;if(ok)count++;
       });
@@ -163,7 +163,7 @@
   function chooseSeries(t){
     const choices=t.options.map((s,i)=>{
       const rels=s.rules.flatMap(r=>A.parse(r,s.names)).map(r=>eq(r,s.names,t.identity));
-      const art=t.cyclic||s.shape||['s4','a4','a5','sl23','a4xc2'].includes(t.id)?preview(s):'<span class="num">'+(i+1)+'</span>';
+      const art=t.cyclic||s.shape||['s4','a4','a5','sl23','a4xc2','2o'].includes(t.id)?preview(s):'<span class="num">'+(i+1)+'</span>';
       return '<a href="#player/'+s.id+'" class="sequence-choice">'+art+'<span><b>'+s.label+'</b>'+math('⟨'+s.names.join(', ')+' | '+rels.join(', ')+'⟩')+'</span><span>→</span></a>';
     }).join('');
     modal(t.name+' · Choose a presentation','<div class="picker-header">'+preview(t)+'<span>Order '+t.order+' · '+choicesFor(t)+'<br>'+btn('groups','Change group','link')+'</span></div>'+choices);

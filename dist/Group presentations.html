@@ -1357,6 +1357,10 @@ const Catalog=(()=>{
     ['Fifth power','r6,s4,sr=r5s','rs'],
     ['Shift the second generator','a6,(ab)4,aba=b','ab']
   ],'rs');
+  include('2O','Binary octahedral (2O)',48,'a4=b3,b3=(ab)2',[
+    ['Eight steps and a triangle','a8,b3,a4=(ab)2'],
+    ['A shared half-turn','a8,a4=b2,b2=(ab)3']
+  ]);
   include('SL23','SL₂(ℤ₃)',24,'a6,a3=b3,a3=(ab2)2',[
     ['Two shared powers','a3=b3,a3=(ab)2'],
     ['Braid on two elements of order three','a3,b3,aba=bab'],
@@ -1890,7 +1894,31 @@ const Diagram=(()=>{
       });
       return true;
     }
+    // Left multiplication by a rotates six octagons simultaneously.
+    // Each row gives a coset representative, radius and offset in eighth-turns.
+    function binaryOctahedral(){
+      if(N!==48||n!==8||![3,4,6].includes(m))return false;
+      const walk=(i,w)=>w.reduce((v,c)=>P[v].next[c],i);
+      const z=walk(0,[1,1,1,1]);
+      if(walk(0,Array(m===4?3:2).fill([1,2]).flat())!==z||
+        (m!==3&&walk(0,Array(m/2).fill(2))!==z))return false;
+      const rows=m===4?
+        [[[2],448,2.931],[[2,1],356,3.078],[[2,-1],264,2.087],[[2,1,1],172,3.975],[[2,1,1,2],80,.33]]:
+        m===3?
+        [[[2],448,.339],[[-2],356,-.698],[[2,-1],264,.97],[[-2,1],80,6.28],[[2,-1,2],172,1.537]]:
+        [[[2],448,.171],[[-2],356,5.283],[[2,-1],264,5.994],[[-2,1],172,6.259],[[2,-1,2],80,5.903]];
+      const red=orbit(P,1);
+      const sites=[[[],540,0],...rows].flatMap(([w,R,t])=>red.map((v,j)=>[walk(v,w),R,t+j]));
+      if(new Set(sites.map(s=>s[0])).size!==N)return false;
+      for(const [v,R,t] of sites){
+        put(v,...xy(R,-tau*t/8),24);
+        P[v].solid=true;
+        P[v].cycle=1;
+      }
+      return true;
+    }
     function finite(){
+      if(binaryOctahedral())return;
       if(N===1){put(0,0,0,32);return}
       if(N===2){put(0,-90,0,26);put(1,90,0,26);return}
       if(N===4&&n===4&&m===2){
@@ -2267,7 +2295,7 @@ const Diagram=(()=>{
     const box=layout(G),parallel=new Set(E.map(e=>[Math.min(e.i,e.j),Math.max(e.i,e.j),e.c].join()));
     if(portraits[G.shape]&&G.style==='Portrait'&&!G.paint)
       return portraits.render(G,portraits[G.shape],mini,labels,box,p=>vertexLabel(p,names));
-    const aligned=alignedRings(G),tip=mini?Math.max(26,box.height*(portraits[G.shape] ? .032 : .071)):13;
+    const aligned=alignedRings(G),tip=mini?Math.max(26,box.height*(portraits[G.shape]||P.length===48&&P[0].solid ? .032 : .071)):13;
     if(aligned){
       Object.assign(box,{x:0,y:0,width:510,height:510});
       for(const p of P){
@@ -2449,6 +2477,10 @@ function sequences(catalog){
       add('Two paths to a cube','a3=b3,b3,ab=ba');
     }
     for(const version of t.versions||[])add(...version);
+    if(t.id==='2o'){
+      options[0].label='Binary triangle (4, 3, 2)';
+      for(const s of options)s.hint='Follow four red arrows. You’re halfway around an octagon. Which blue path or alternating path reaches the same vertex? Identifying opposite vertices in each red octagon gives S₄.';
+    }
     if(t.id==='sl23')options[0].label='Two generators of order six';
     // Keep the existing numeric links for alternative generating pairs.
     // A direct product of coprime cyclic factors gives independent rings.
@@ -3033,7 +3065,7 @@ if(typeof module!=='undefined')module.exports=Projection;
       const q=normalize(field.value);
       let count=0;
       sorted.forEach((t,i)=>{
-        const aliases={c4xv4:'C4xC2xC2 C4xC22',c6xv4:'C6xC2xC2 C6xC22',c8xv4:'C8xC2xC2 C8xC22',d3xv4:'D3xC2xC2 D3xC22',c3x3:'C3xC3xC3',c2x3:'C2xC2xC2',s4:'Douglas Hofstadter cabley truncated cube truncated octahedron rhombicuboctahedron',a5:'Francisco Lara-Dammer triangles decagons',a4:'truncated tetrahedron cuboctahedron',a4xc2:'truncated cube',dic6xc2:'Dic6xC2',dic8:'Dic8',q32:'Dic16',d3:'S3',sl23:'SL2Z3 binary tetrahedral'};
+        const aliases={'2o':'binary octahedral group 2O double cover S4',c4xv4:'C4xC2xC2 C4xC22',c6xv4:'C6xC2xC2 C6xC22',c8xv4:'C8xC2xC2 C8xC22',d3xv4:'D3xC2xC2 D3xC22',c3x3:'C3xC3xC3',c2x3:'C2xC2xC2',s4:'Douglas Hofstadter cabley truncated cube truncated octahedron rhombicuboctahedron',a5:'Francisco Lara-Dammer triangles decagons',a4:'truncated tetrahedron cuboctahedron',a4xc2:'truncated cube',dic6xc2:'Dic6xC2',dic8:'Dic8',q32:'Dic16',d3:'S3',sl23:'SL2Z3 binary tetrahedral'};
         const ok=!q||(+q===t.order)||(!/^\d+$/.test(q)&&[t.name,t.key,aliases[t.id],...t.options.filter(s=>s.shape||s.portrait).map(s=>s.label)].some(x=>x&&normalize(x).includes(q)));
         cards[i].hidden=!ok;if(ok)count++;
       });
@@ -3057,7 +3089,7 @@ if(typeof module!=='undefined')module.exports=Projection;
   function chooseSeries(t){
     const choices=t.options.map((s,i)=>{
       const rels=s.rules.flatMap(r=>A.parse(r,s.names)).map(r=>eq(r,s.names,t.identity));
-      const art=t.cyclic||s.shape||['s4','a4','a5','sl23','a4xc2'].includes(t.id)?preview(s):'<span class="num">'+(i+1)+'</span>';
+      const art=t.cyclic||s.shape||['s4','a4','a5','sl23','a4xc2','2o'].includes(t.id)?preview(s):'<span class="num">'+(i+1)+'</span>';
       return '<a href="#player/'+s.id+'" class="sequence-choice">'+art+'<span><b>'+s.label+'</b>'+math('⟨'+s.names.join(', ')+' | '+rels.join(', ')+'⟩')+'</span><span>→</span></a>';
     }).join('');
     modal(t.name+' · Choose a presentation','<div class="picker-header">'+preview(t)+'<span>Order '+t.order+' · '+choicesFor(t)+'<br>'+btn('groups','Change group','link')+'</span></div>'+choices);

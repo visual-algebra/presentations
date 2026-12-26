@@ -60,6 +60,10 @@ function sequences(catalog){
       add('Two paths to a cube','a3=b3,b3,ab=ba');
     }
     for(const version of t.versions||[])add(...version);
+    if(t.id==='2o'){
+      options[0].label='Binary triangle (4, 3, 2)';
+      for(const s of options)s.hint='Follow four red arrows. You’re halfway around an octagon. Which blue path or alternating path reaches the same vertex? Identifying opposite vertices in each red octagon gives S₄.';
+    }
     if(t.id==='sl23')options[0].label='Two generators of order six';
     // Keep the existing numeric links for alternative generating pairs.
     // A direct product of coprime cyclic factors gives independent rings.
