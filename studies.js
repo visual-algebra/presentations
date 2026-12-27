@@ -96,6 +96,9 @@ const Studies=(()=>{
         if(!layer)[0,-1,1].forEach((d,t)=>blue.push([v+t,15+3*((i+d+5)%5)+t]));
       });
     }
+    // Reflect the drawing so k runs counterclockwise in SVG coordinates.
+    // Keeping the numbered transitions preserves both example walks.
+    for(const point of xy)point[1]*=-1;
     return {...diagram('wedd10','One lap or five?',xy,[red,blue],['k','r']),
       figure:10,walks:['rk2rk2rkrk','rk2rk']};
   }

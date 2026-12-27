@@ -2,6 +2,21 @@ const assert=require('node:assert/strict');
 const A=global.Algebra=require('../algebra'),D=require('../graph'),C=require('../catalog');
 const inspect=(s,names=['a','b'])=>A.inspect({rows:A.parse(s,names),names,library:C.targets});
 const rs=s=>A.parse(s).map(r=>r.rel);
+// Every branch of F₂ has the same step length at a given depth.
+for(let radius=2;radius<=5;radius++){
+ const G=A.graph(A.solve([]),radius),points=G.nodes;
+ const box=D.layout(G);
+ assert.equal(box.width,box.height);
+ for(const [i,p] of points.entries()){
+  const children=Object.values(p.next).map(j=>points[j]).filter(q=>q.local.length>p.local.length);
+  const lengths=children.map(q=>Math.hypot(p.x-q.x,p.y-q.y));
+  for(const length of lengths)assert.ok(Math.abs(length-lengths[0])<1e-8);
+  for(let j=0;j<i;j++){
+   const q=points[j];
+   assert.ok(Math.hypot(p.x-q.x,p.y-q.y)>p.r+q.r);
+  }
+ }
+}
 assert.deepEqual(A.word('(ab^-1)^-2'),[2,-1,2,-1]);
 assert.equal(A.parse('a²=b³=e').length,2);
 assert.deepEqual(A.parse('a²=b³=e').map(x=>x.rel),[[1,1],[2,2,2]]);

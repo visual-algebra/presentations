@@ -4,6 +4,10 @@ const sizes=[2,2,2,2,4,20,1,1,2,4,8,2,6,8,8,8,16,2,16,16];
 for(const [i,g] of [...S.graphs,...S.mysteries].entries()){
  const rows=A.parse(g.rules.join(','),g.names);
  if(g.id==='wedd10'){
+  for(const [i,[x,y]] of g.xy.entries()){
+   const [u,v]=g.xy[g.next[i][1]],[a,b]=g.xy[g.next[i][-1]];
+   assert.ok((u-x)*(b-y)-(v-y)*(a-x)<0,'CCW triangle in SVG');
+  }
   const edges=S.source(g).edges;
   assert.equal(edges.filter(e=>e.c===1&&!e.two).length,30);
   assert.equal(edges.filter(e=>e.c===2&&e.two).length,15);
@@ -23,6 +27,10 @@ for(const [i,g] of [...S.graphs,...S.mysteries].entries()){
   if(on.length===rows.length){
     assert.equal(m.size,g.order||sizes[i],g.title);
     if(g.id==='wedd10'){
+  for(const [i,[x,y]] of g.xy.entries()){
+   const [u,v]=g.xy[g.next[i][1]],[a,b]=g.xy[g.next[i][-1]];
+   assert.ok((u-x)*(b-y)-(v-y)*(a-x)<0,'CCW triangle in SVG');
+  }
   const edges=S.source(g).edges;
   assert.equal(edges.filter(e=>e.c===1&&!e.two).length,30);
   assert.equal(edges.filter(e=>e.c===2&&e.two).length,15);

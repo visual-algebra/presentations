@@ -256,15 +256,16 @@ const Diagram=(()=>{
         ids.forEach((u,l)=>{used.add(u);put(u,l*84,j*108,19)});j++;
       }
     }
-    function tree(){
+    const treeStep=202;
+    function tree(verticalStep=treeStep){
       // Matching directions keep the same color and reading direction
       // throughout the free tree. Outer levels become points.
       for(const [i,p] of P.entries()){
         let x=0,y=0;
         p.local.forEach((c,j)=>{
-          const d=.426**j;
-          if(Math.abs(c)===1)x+=Math.sign(c)*202*d;
-          else y-=Math.sign(c)*156*d;
+          const scale=Math.sign(c)*.426**j;
+          if(Math.abs(c)===1)x+=treeStep*scale;
+          else y-=verticalStep*scale;
         });
         put(i,x,y,[26,23,18,5.1,2.7,1.5][p.local.length]||1.5);
         p.tree=true;
@@ -292,7 +293,8 @@ const Diagram=(()=>{
       // A bounded relaxation for irregular neighborhoods. Begin in a
       // deterministic breadth-first layout with the two signed axes.
       const count=Math.min(160,Math.ceil(2400000/(N*N)));
-      if(G.periods)mirrors();else tree();
+      // Preserve the wider starting layout for irregular quotients only.
+      if(G.periods)mirrors();else tree(156);
       for(const [i,p] of P.entries()){
         p.tree=false;p.r=N>200?5:N>85?10:p.local.length>2?12:19;
         p.x+=Math.cos(i*4.2)*.1;p.y+=Math.sin(i*4.2)*.1;
