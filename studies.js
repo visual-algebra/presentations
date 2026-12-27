@@ -16,6 +16,38 @@ const Studies=(()=>{
     return diagram(n===5?'petersen':'seven'+k,n===5?'Petersen graph':'Seven spokes · step '+k,
       [...ring(235),...ring(126)],[[range(n),range(n).map(i=>n+i*k%n)],range(n).map(i=>[i,i+n])]);
   }
+  // In Figs. 6 and 9 use r for Wedd's directed k and s for his involution r.
+  function wedd(number,title,xy,bridges,cycles){
+    return {...diagram('wedd'+number,title,xy,[cycles,bridges]),figure:number,walks:['rs','rs']};
+  }
+  const circle=(n,r,angle,cx=0,cy=0)=>range(n).map(i=>{
+    const t=angle+2*Math.PI*i/n;
+    return [cx+r*Math.cos(t),cy+r*Math.sin(t)];
+  });
+  function hexagons(){
+    // Turn by 30° for a flat rim, then reflect to put the outer arrows CCW.
+    const xy=circle(6,330,-Math.PI/3);
+    for(const [x,y] of circle(3,131,Math.PI*7/6)){
+      xy.push(...circle(6,79,Math.PI*5/3,x,y).reverse());
+    }
+    return xy.map(([x,y])=>[-x,y]);
+  }
+  function tenTriangles(){
+    // A reconstruction from the return counts. A vertex is (layer,i,t)
+    // in Z₂ × Z₅ × Z₃. The bridge at corner t shifts i by 0, −1 or 1.
+    const xy=[],red=[],blue=[];
+    for(const layer of [0,1]){
+      const centers=circle(5,340-182*layer,0);
+      centers.forEach(([x,y],i)=>{
+        const v=xy.length;
+        xy.push(...circle(3,55,2*Math.PI*i/5+(layer?0:Math.PI),x,y));
+        blue.push([v,v+1,v+2]);
+        if(!layer)[0,-1,1].forEach((d,t)=>red.push([v+t,15+3*((i+d+5)%5)+t]));
+      });
+    }
+    return {...diagram('wedd10','Ten triangles · reconstruction',xy,[red,blue],['r','k']),
+      figure:10,walks:['rk2rk2rkrk','rk2rk']};
+  }
   const graphs=[
     star(5,2),
     diagram('cross','Crossed square rows',range(8).map(i=>[i%4*126,Math.floor(i/4)*160]),
@@ -39,10 +71,29 @@ const Studies=(()=>{
        [60,60],[300,60],[300,300],[60,300],[120,120],[180,120],[240,120],[240,180],[240,240],[180,240],[120,240],[120,180]],
       [[[0,1],[2,9],[3,4],[5,6],[7,19],[8,12],[10,16],[11,18],[13,17],[14,15]],
        [[0,7],[1,5],[2,3],[4,10],[6,11],[8,9],[12,19],[13,14],[15,16],[17,18]],
-       [[0,8],[1,2],[3,15],[4,5],[6,7],[9,14],[10,11],[12,13],[16,17],[18,19]]],['a','b','c'])
+       [[0,8],[1,2],[3,15],[4,5],[6,7],[9,14],[10,11],[12,13],[16,17],[18,19]]],['a','b','c']),
+    wedd(6,'Hexagonal prism',
+      [[190,-190],[-190,-190],[-190,190],[190,190],[-144,58],[-144,-58],
+       [-28,-58],[-28,58],[28,58],[28,-58],[144,-58],[144,58]],
+      [[0,10],[1,5],[2,4],[3,11],[6,9],[7,8]],range(3).map(i=>range(4).map(j=>4*i+j))),
+    wedd(9,'Truncated octahedron',hexagons(),
+      [[0,17],[1,16],[2,21],[3,20],[4,7],[5,6],[11,12],[10,13],[14,23],[15,22],[8,19],[9,18]],
+      range(4).map(i=>range(6).map(j=>6*i+j))),
+    tenTriangles()
   ];
   const end=(g,v,w)=>w.reduce((i,x)=>g.next[i][x],v);
   const details={
+    wedd6:['r4,s2,(rs)2,(rs)3',
+      'Take a red step followed by a blue step. From vertex 2 this pair returns you home after two repetitions. From vertex 1 it takes three. Each behavior occurs at six vertices.',
+      'Imposing both (rs)² = e and (rs)³ = e forces rs = e. Then r = s, since s² = e. Both colors now swap the same two vertices, giving C₂.'],
+    wedd9:['r6,s2,(rs)2,(rs)3',
+      'The red arrows form four hexagons. Repeat a red step followed by a blue step. Starting at vertex 1 takes you around a square. Starting at vertex 2 takes you around a hexagon. Twelve starts give each result.',
+      'The two return times force rs = e when imposed everywhere. With s² = e this gives r = s. Both colors swap the two vertices of C₂.'],
+    wedd10:['r2,k3,rk2rk2rkrk,(rk2rk)5',
+      'The image is missing from Wedd’s page. This reconstruction matches his path test. Trace rk²rk²rkrk from vertex 2. It closes in one pass at this corner of each triangle. From vertex 1 it visits all five outer triangles before returning.',
+      'Set x = rk²rk. From any start the 30 words xⁱkʲrᵐ with 0 ≤ i < 5, 0 ≤ j < 3 and 0 ≤ m < 2 reach distinct vertices. Their return times are 1, 2, 3, 5 and 6 with counts 1, 5, 10, 4 and 10, matching Wedd’s second clue. Different words reaching the same vertex can have different return times.',
+      'Let u = rk²r. Since r² = k³ = e, we have u³ = e. Imposing rk²rk²rkrk = e everywhere gives uk²u⁻¹k = e, so u commutes with k.',
+      'Now (uk)³ = e. The last equation says (uk)⁵ = e, so uk = e. Thus r commutes with k. The two independent moves of orders 2 and 3 give C₆. Each vertex collects five corresponding corners.'],
     petersen:['r5,s2,rs=sr3,r2s=sr,r3s=sr4,r4s=sr2',
       'From an outer vertex, sr moves two spokes along the inner star, so sr = r²s. From an inner vertex, sr advances one spoke on the outside, but r²s advances four.',
       'If s² = e and srs = r², conjugating twice gives r = r⁴. Together with r⁵ = e this forces r = e. Only the two layers survive.'],
@@ -71,6 +122,13 @@ const Studies=(()=>{
   for(const g of graphs){
     const [rules,...proof]=details[g.id];
     Object.assign(g,{rules:rules.split(','),proof,valid:g.id==='squares',prompt:(g.id==='squares'?'A Cayley graph for comparison.':'This coloring fails the Cayley test.')+' Select a count to compare starts. Check an equation to impose it everywhere.'});
+    if(g.figure)g.prompt='Wedd’s Fig. '+g.figure+' · Try vertices 1 and 2. How many times must you repeat the same walk to get back? Select a count to compare starts.';
+  }
+  // Follow a whole word repeatedly, recording only the end of each pass.
+  function orbit(g,start,word){
+    const path=[start];
+    do{path.push(end(g,path.at(-1),word))}while(path.at(-1)!==start);
+    return path;
   }
   function analyze(g,row){
     const pairs=g.next.map((_,i)=>[end(g,i,row.l),end(g,i,row.r)]);
@@ -118,7 +176,7 @@ const Studies=(()=>{
       'Set x = ab and y = ab². This is a reversible change of generators since b = x⁻¹y and a = xb⁻¹.',
       'The relations become x² = y³ = (xy)'+['³','⁴','⁵'][i]+' = e. These are the triangle relations for the rotations of the '+['tetrahedron','cube','icosahedron'][i]+'. The table verifies the order and isomorphism.'])
   ].map(([id,title,rules,prompt,answer,order,...proof])=>({id,title,rules:rules.split(','),names:['a','b'],prompt,answer,order,proof}));
-  return {graphs,end,source,analyze,projection,mysteries};
+  return {graphs,end,orbit,source,analyze,projection,mysteries};
 
 })();
 if(typeof module!=='undefined')module.exports=Studies;

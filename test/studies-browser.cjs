@@ -8,7 +8,7 @@ const S=require('../studies');
  const errors=[];
  p.on('pageerror',e=>{console.log(e.message);errors.push(e.message)});
  p.setDefaultTimeout(4000);
- const url=pathToFileURL(process.argv[2]||'dist/Group presentations.html').href;
+ const url=process.argv[2]?.startsWith('https://')?process.argv[2]:pathToFileURL(process.argv[2]||'dist/Group presentations.html').href;
  const shot=async name=>p.screenshot({path:'/private/tmp/pres-'+name+'.png'});
  const btn=x=>p.locator('[data-action="'+x+'"]:visible').first().click();
  const idle=async()=>p.waitForSelector('#group b');
@@ -19,6 +19,12 @@ const S=require('../studies');
   await idle();await p.waitForSelector('#plot .original');
   assert.equal(await p.locator('.original .vertex').count(),g.xy.length);
   if(!g.valid){await btn('fail');assert.match(await p.innerText('#walk'),/Different/);await btn('pass')}
+  if(g.figure){
+   assert.match(await p.innerText('#caption'),/After each pass/);
+   await btn('fail');
+   assert.equal((await p.innerText('#caption')).split('→').length-1,g.figure===10?5:3);
+   await btn('pass');
+  }
   if(g.id==='petersen'){
    await btn('trace');await p.waitForSelector('.probe:has-text("Step 1")');
    await p.waitForSelector('.probe:has-text("Same endpoint")');

@@ -1,6 +1,6 @@
 const A=global.Algebra=require('../algebra'),C=require('../catalog'),S=require('../studies'),D=require('../graph'),assert=require('node:assert/strict');
-const counts=[[10,10,5,5,5,5],[8,8,2,4,2],[14,14,7,7],[14,14,7,7],[12,12,12,4],[20,20,20,20],[20,20,20,4,4,4],[20,20,20,4,4,4]];
-const sizes=[2,2,2,2,4,20,1,1];
+const counts=[[10,10,5,5,5,5],[8,8,2,4,2],[14,14,7,7],[14,14,7,7],[12,12,12,4],[20,20,20,20],[20,20,20,4,4,4],[20,20,20,4,4,4],[12,12,6,6],[24,24,12,12],[30,30,10,30]];
+const sizes=[2,2,2,2,4,20,1,1,2,2,6];
 for(const [i,g] of [...S.graphs,...S.mysteries].entries()){
  const rows=A.parse(g.rules.join(','),g.names);
  if(g.next){
@@ -23,3 +23,30 @@ for(const [i,g] of [...S.graphs,...S.mysteries].entries()){
  }
 }
 console.log('All study subsets, graph transitions and quotient maps passed.');
+
+for(const g of S.graphs.filter(g=>g.figure)){
+ const walk=A.word(g.walks[0],g.names);
+ const periods=g.next.map((_,i)=>S.orbit(g,i,walk).length-1);
+ const [short,long]=g.figure===10?[1,5]:[2,3];
+ assert.equal(periods.filter(n=>n===short).length,g.figure===10?10:g.xy.length/2);
+ assert.ok(periods.every(n=>n===short||n===long));
+ if(g.figure!==10){
+  const [x,y]=g.xy[0],[u,v]=g.xy[g.next[0][1]];
+  assert.ok(x*v-y*u<0,'Outer red arrows run counterclockwise');
+ }
+ if(g.figure===9){
+  for(const [i,j] of [[0,5],[2,3]])assert.ok(Math.abs(g.xy[i][1]-g.xy[j][1])<1e-8);
+ }
+ if(g.figure!==10)continue;
+ for(const start of g.next.keys()){
+  const seen=new Set(),counts={};
+  for(let i=0;i<5;i++)for(let j=0;j<3;j++)for(let l=0;l<2;l++){
+   const w=A.word(('rk2rk'.repeat(i)+'k'.repeat(j)+'r'.repeat(l))||'e',g.names);
+   const n=S.orbit(g,start,w).length-1;
+   counts[n]=(counts[n]||0)+1;
+   seen.add(S.end(g,start,w));
+  }
+  assert.equal(seen.size,30);
+  assert.deepEqual(counts,{1:1,2:5,3:10,5:4,6:10});
+ }
+}

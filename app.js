@@ -28,8 +28,8 @@
   function eq(r,pair=names,unit=identity){
     function side(w){
       const text=fmt(w,pair,unit);
-      if(pair.length!==3)return text;
-      return text.replace(/^([a-z]{2,4}?)\1+$/,(s,base)=>
+      if(pair.length!==3&&!(activity?.figure&&pair===names))return text;
+      return text.replace(/^([a-z]{2,4}?|rk²rk|krk²r)\1+$/,(s,base)=>
         '('+base+')'+[...String(s.length/base.length)].map(n=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[n]).join(''));
     }
     return side(r.l)+' = '+side(r.r);
@@ -320,7 +320,7 @@
       let inside='';
       if(tab==='regular'){
         const {box:b,html}=Diagram.preview(Studies.source(t),t.names);
-        inside='<svg viewBox="'+[b.x-b.width/2,b.y-b.height/2,b.width,b.height].join(' ')+'" aria-hidden="true">'+html+'</svg><b>'+t.title+'</b><small>'+t.next.length+' vertices</small>';
+        inside='<svg viewBox="'+[b.x-b.width/2,b.y-b.height/2,b.width,b.height].join(' ')+'" aria-hidden="true">'+html+'</svg><b>'+t.title+'</b><small>'+t.next.length+' vertices'+(t.figure?' · Wedd, Fig. '+t.figure:'')+'</small>';
       }else if(tab==='build'){
         const G=A.graph(A.target(t)),{box:b,html}=Diagram.preview(G,t.names);
         inside='<svg viewBox="'+[b.x-b.width/2,b.y-b.height/2,b.width,b.height].join(' ')+'" aria-hidden="true">'+html+'</svg>'+
@@ -843,7 +843,7 @@
       plots.push({b,G:graph,original});
       return '<figure class="'+(original?'original':'computed')+'"><figcaption>'+title+'</figcaption><svg role="img" aria-label="'+title+'">'+html+'</svg></figure>';
     }
-    $('#plot').innerHTML=(dataView?figure(src,'Original · '+n+' vertices',true):'')+
+    $('#plot').innerHTML=(dataView?figure(src,(g.id==='wedd10'?'Reconstruction':'Original')+' · '+n+' vertices',true):'')+
       (view!=='source'?figure(G,'Presented group · '+(model.name||'order '+order(model.size)),false):'');
     function vertex(svg,i){return svg.querySelector('[data-index="'+i+'"]')}
     function highlight(svg,w,cls){
@@ -883,6 +883,11 @@
       $('#walk').innerHTML='<b>'+n+' → '+G.nodes.length+(G.nodes.length===1?' vertex':' vertices')+'</b><span>'+ (g.valid?'Every vertex stays distinct.':'Each color collects '+(n/G.nodes.length)+' original vertices.')+'</span>'+btn('fibers','Back to paths','tint');
     }else{
       $('#caption').innerHTML=dataView?'Green fill marks the '+pass.length+' starts where '+math(eq(r))+' holds. Select any numbered vertex.':'The equations checked on the left hold at every vertex of this Cayley graph.';
+      if(dataView&&g.walks&&inspectRow>=2){
+        const word=A.word(g.walks[inspectRow-2],names);
+        const path=Studies.orbit(g,start,word);
+        $('#caption').innerHTML+=' <br>After each pass of '+math(fmt(word))+' · <b>'+path.map(i=>i+1).join(' → ')+'</b>';
+      }
       $('#walk').innerHTML='<div class="probe"><b>Start '+(start+1)+'</b><span class="pathA">'+math(fmt(r.l))+' → '+(l+1)+'</span><span class="pathB">'+math(fmt(r.r))+' → '+(h+1)+'</span><strong class="'+(ok?'yes':'no')+'">'+(ok?'Same endpoint':'Different endpoints')+'</strong></div>'+
         '<div class="probe-buttons">'+btn('trace',icon('play',15)+' Trace')+btn('pass','Try a match','tint')+(fail.length?btn('fail','Show a failure','warn'):'')+'</div>';
     }
@@ -1030,7 +1035,9 @@
   function proof(){
     if(mode==='regular'||mode==='mystery'){
       const title=mode==='regular'?activity.title+' · '+(activity.valid?'Cayley':'Non-Cayley coloring'):activity.answer+' · order '+activity.order;
-      modal(title,note()+'<ol>'+activity.proof.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+(mode==='regular'?'<p>Each listed equation holds somewhere on the original graph. Checking it imposes it at every vertex in the presented group. A failure concerns the indicated colors and directions. The uncolored skeleton can have other decorations.</p>':''));
+      const credit=activity.figure?'<p>Adapted from N. S. Wedd, <a href="https://weddslist.com/groups/building/valid.html" target="_blank" rel="noopener noreferrer">Valid and Invalid Cayley Diagrams, Fig. '+activity.figure+'</a>. '+
+        (activity.figure===10?'Blue arrows represent Wedd’s black move k.':'Wedd’s black arrows are red (r) here. His red edges are blue (s).')+'</p>':'';
+      modal(title,note()+credit+'<ol>'+activity.proof.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+(mode==='regular'?'<p>Each listed equation holds somewhere on the original graph. Checking it imposes it at every vertex in the presented group. A failure concerns the indicated colors and directions. The uncolored skeleton can have other decorations.</p>':''));
     }else if(mode==='collapse')modal('Why does everything collapse?',note()+'<ol>'+activity.proof.map(x=>'<li>'+x+'</li>').join('')+'</ol>');
     else if(mode==='trim')modal('Removing relations',note()+'<p>'+activity.proof+'</p><p>The smallest successful subset of this list has '+activity.min+' equations.'+(activity.min===2?' One equation would always leave an infinite abelian quotient.':' This comparison is restricted to the supplied list.')+'</p>');
     else{
