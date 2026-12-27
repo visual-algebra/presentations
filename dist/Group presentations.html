@@ -117,7 +117,9 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--green);margin:0;f
 .rule .tag.Redundant{background:#fff4d9;color:#85590b}
 #actions:not(:empty){margin-top:15px}
 #actions button{border-color:var(--border)}
-.log .heading{min-height:58px;color:var(--muted)}
+.log .heading{min-height:58px;color:var(--muted);position:relative;flex-wrap:wrap}
+#history-tip{display:none;position:absolute;right:12px;top:calc(100% - 8px);z-index:3;max-width:min(290px,95%);padding:10px 13px;border-radius:8px;background:var(--ink);color:white;font-size:14px;line-height:1.4}
+.log button:is(:hover,:focus-visible)+#history-tip,#history-tip:hover{display:block}
 .log h2{font-size:18px;color:var(--ink);gap:9px}
 #history{max-height:clamp(235px,36vh,520px);overflow:auto;padding:0 13px 13px}
 .snapshot{width:100%;display:grid;grid-template-columns:27px 1fr;text-align:left;gap:10px;white-space:normal;padding:11px;align-items:start;font-weight:400;color:var(--muted)}
@@ -574,7 +576,8 @@ dialog .heading .tools{margin-left:auto}
           <div id="actions"></div>
         </section>
         <section class="panel log">
-          <div class="row heading"><h2><span data-icon="history"></span> History</h2><button data-action="save" title="Download full history"><span data-icon="download"></span> Export</button></div>
+          <div class="row heading"><h2><span data-icon="history"></span> History</h2><button data-action="save" aria-describedby="history-tip"><span data-icon="download"></span> Download as a text file</button>
+            <span id="history-tip" role="tooltip">Save this activity’s history as a text file, including each presentation, group name and order when known.</span></div>
           <div id="history"></div>
         </section>
       </div>
@@ -3559,7 +3562,7 @@ if(typeof module!=='undefined')module.exports=Projection;
     }
     modal('Group presentations','<p>Begin with the free group on two generators. In '+math('⟨a, b | ab = ba⟩')+' the bar means “subject to.” Starting anywhere, the two paths must end together. All consequences of that identification also apply.</p>'+
       '<h3>Read the graph</h3><p>Read products from '+direction()+'. Walking a then b gives '+math(rtl?'ba':'ab')+'. Use the direction button to change notation while keeping your path.</p><p>Gold marks the identity. Mint marks your current vertex. Gray vertices all have the same status. Follow a colored arrow for a generator and go against it for its inverse. A solid line without an arrow goes both ways. A loop stays at the same vertex. Select a vertex to move there, or use the four walk buttons. Drag the diagram to pan.</p>'+
-      colors+'<h3>Experiment</h3><p>Switch equations off, edit them or remove them. Click any history entry to revisit that presentation. Export saves your sequence, the intermediate groups and the reasons for their orders.</p>'+
+      colors+'<h3>Experiment</h3><p>Switch equations off, edit them or remove them. Click any history entry to revisit that presentation. In History, choose <b>Download as a text file</b> to save your steps, the intermediate groups and the reasons for their orders.</p>'+
       '<h3>Minimal or minimum?</h3><p>A minimal set has no dispensable equation. A minimum set has the fewest equations among all presentations using these two generators. A minimum within a supplied list can be larger than the unrestricted minimum.</p>'+
       '<p>For a finite group on two formal generators you need at least two equations. One relation imposes at most one linear condition on the two exponent sums, leaving an infinite abelian quotient.</p>'+
       '<div class="tabs" style="margin:18px 0 0">'+btn('syntax','Input guide')+btn('limits','Order and limits')+btn('trim','Try removing relations')+'</div>');

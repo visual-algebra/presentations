@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Build Cayley graphs from one, two or three generators, explore unexpected collapses and find minimal presentations.">
   <title>Group presentations · Visual Algebra</title>
-  <link rel="stylesheet" href="style.css?v=05923efc68e2">
+  <link rel="stylesheet" href="style.css?v=24d61940adc8">
   <script defer src="algebra.js?v=ca9bb4969883"></script>
   <script defer src="catalog.js?v=7f92ffc73eef"></script>
   <script defer src="studies.js?v=e3b28bf99f57"></script>
@@ -16,7 +16,7 @@
   <script defer src="sequences.js?v=12100131afb3"></script>
   <script defer src="motion.js?v=e8768850b654"></script>
   <script defer src="projection.js?v=fdfffc8f2739"></script>
-  <script defer src="app.js?v=f40ffd364667"></script>
+  <script defer src="app.js?v=7835c45631dd"></script>
 </head>
 <body>
   <header>
@@ -82,7 +82,8 @@
           <div id="actions"></div>
         </section>
         <section class="panel log">
-          <div class="row heading"><h2><span data-icon="history"></span> History</h2><button data-action="save" title="Download full history"><span data-icon="download"></span> Export</button></div>
+          <div class="row heading"><h2><span data-icon="history"></span> History</h2><button data-action="save" aria-describedby="history-tip"><span data-icon="download"></span> Download as a text file</button>
+            <span id="history-tip" role="tooltip">Save this activity’s history as a text file, including each presentation, group name and order when known.</span></div>
           <div id="history"></div>
         </section>
       </div>

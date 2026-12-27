@@ -71,7 +71,7 @@ In **Groups**, SL₂(ℤ₃) opens with four hexagons and two twelve-gons. Try t
 - **Challenges → Remove relations** includes six sets. The triangle, braid and quaternion examples have minimal subsets of different sizes. Try to find both sizes before reading the solution.
 - **Open in free play** copies the equations and their on/off states into the unrestricted editor. The first generator becomes a and the second becomes b.
 
-**History** records the equation, full active presentation, group name when recognized, and order at each step. Click a step to revisit it. An edit after undo starts a new branch and replaces the redo steps. Reset adds a step, so you can compare attempts. Each activity keeps its own history until the page is reloaded. **Export** saves the current activity as plain text with explanations. Solved markers use local browser storage when available.
+**History** records the equation, full active presentation, group name when recognized, and order at each step. Click a step to revisit it. An edit after undo starts a new branch and replaces the redo steps. Reset adds a step, so you can compare attempts. Each activity keeps its own history until the page is reloaded. **Download as a text file** saves the current activity as plain text with explanations. Solved markers use local browser storage when available.
 
 ## Reading and entering words
 
