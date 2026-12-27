@@ -4,6 +4,10 @@
 
 Open [Group presentations.html](dist/Group%20presentations.html) in a browser. This is the entire app, including the fonts. It works offline. The [development page](index.html) runs directly from the source files.
 
+## Saving an animation
+
+Use **Export** above the Cayley graph to save a walk, a collapse or an animated sequence. Use **Play again** to include a complete sequence from the beginning. Choose **MP4 video** for full HD playback or **Animated GIF** for a continuous loop. MP4 appears when the browser can encode H.264. The browser creates the file locally, including in the standalone edition.
+
 ## Home and presentation player
 
 Select **Groups** from any screen to choose among all 111 groups, or pick a featured group on the home page. The 504 presentations include changes of generators, short presentations, redundant equations and hidden groups. Select a presentation to start at its free group. Drag equations or use the arrows to rearrange unapplied steps.

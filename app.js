@@ -172,6 +172,7 @@
     }).join('');
     modal(t.name+' · Choose a presentation','<div class="picker-header">'+preview(t)+'<span>Order '+t.order+' · '+choicesFor(t)+'<br>'+btn('groups','Change group','link')+'</span></div>'+choices);
   }
+  AnimationExport.bind($('#board .heading .tools'));
   function pauseSequence(){
     clearTimeout(autoTimer);playing=false;
   }
@@ -960,6 +961,7 @@
       else setTimeout(()=>{if(svg.isConnected)draw()},900);
     }
     advance();
+    AnimationExport.watch('Compare paths',()=>AnimationExport.snapshot([svg]),520*length+380);
   }
   function inspectAt(i,choice){
     inspectRow=i;fibers=false;
@@ -971,7 +973,8 @@
   }
   function play(){
     if(!replay||view==='target'||view==='source'||replay.next!==model.graph)return;
-    return Motion.morph(plots.find(p=>!p.original),replay.old,names,labels,false,highlight.checked&&mode!=='regular');
+    const sequencePause=playing?(at<rows.length?Number(speed.value)+500:0):null;
+    return Motion.morph(plots.find(p=>!p.original),replay.old,names,labels,false,highlight.checked&&mode!=='regular',sequencePause);
   }
   function move(w,isGoal=view==='target',product){
     if(w.length>128||!model)return;

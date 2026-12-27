@@ -6,7 +6,7 @@ const Motion=(()=>{
     const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
     parent.append(el);return el;
   }
-  function frame(svg,layer,duration,update,done,hold=0){
+  function frame(svg,layer,duration,update,done,hold=0,sequencePause=null){
     const begin=performance.now();
     function tick(now){
       if(!svg.isConnected||!layer.isConnected)return;
@@ -15,6 +15,8 @@ const Motion=(()=>{
       update(u*u*(3-2*u));requestAnimationFrame(tick);
     }
     tick(begin);
+    AnimationExport.watch('Cayley graph',()=>AnimationExport.snapshot(
+      document.querySelectorAll('#plot figure > svg')),duration+hold+100+(sequencePause||0),sequencePause!==null);
   }
   function anchors(G,indices){
     const queue=[],result=indices.slice();
@@ -24,7 +26,7 @@ const Motion=(()=>{
     }
     return result;
   }
-  function morph(plot,old,names,labels,walking=false,highlight=false){
+  function morph(plot,old,names,labels,walking=false,highlight=false,sequencePause=null){
     if(!plot||!old)return;
     const {svg,G,b}=plot;
     const split=!walking&&G.split;
@@ -145,7 +147,7 @@ const Motion=(()=>{
         const d=i===j?Diagram.loop(p,c,G.rank):Diagram.line(p,q,c,two,(bend||0)*(walking?1:split?t:fit*(1-t)));
         return '<g '+(traced?'class="traced" ':'')+'opacity="'+Math.min(p.alpha,q.alpha)+'">'+d+'</g>';
       }).join('');
-    },()=>actual.forEach(el=>el.style.opacity=''),hold);
+    },()=>actual.forEach(el=>el.style.opacity=''),hold,sequencePause);
     return duration+hold;
   }
   // On a complete graph the layout stays fixed and the marker follows
