@@ -1,6 +1,6 @@
 const A=global.Algebra=require('../algebra'),C=require('../catalog'),S=require('../studies'),D=require('../graph'),assert=require('node:assert/strict');
-const counts=[[10,10,5,5,5,5],[8,8,2,4,2],[14,14,7,7],[14,14,7,7],[12,12,12,4],[20,20,20,20],[20,20,20,4,4,4]];
-const sizes=[2,2,2,2,4,20,1];
+const counts=[[10,10,5,5,5,5],[8,8,2,4,2],[14,14,7,7],[14,14,7,7],[12,12,12,4],[20,20,20,20],[20,20,20,4,4,4],[20,20,20,4,4,4]];
+const sizes=[2,2,2,2,4,20,1,1];
 for(const [i,g] of [...S.graphs,...S.mysteries].entries()){
  const rows=A.parse(g.rules.join(','),g.names);
  if(g.next){

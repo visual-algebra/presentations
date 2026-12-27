@@ -310,7 +310,7 @@
     const intro={
       collapse:'Each presentation gives the trivial group. Add the equations in any order. Can you explain why both generators disappear?',
       mystery:'Which group is hiding in these relations? Try them in any order and predict the group before adding the last one.',
-      regular:'A path equality in a Cayley graph holds at every start or at none. Test the original coloring, then impose its local equations on the free group. One of the two 20-vertex graphs passes the test.',
+      regular:'A path equality in a Cayley graph holds at every start or at none. Test the original coloring, then impose its local equations on the free group. One of the three 20-vertex graphs passes the test.',
       example:'Change one relation at a time. Predict the order before you check the graph.',
       build:'Read the colored graph, then present the same group with as few equations as you can. Each equality counts once.',
       trim:'Start with too many relations. Remove one at a time, keeping the target group. Can two minimal sets have different sizes?'

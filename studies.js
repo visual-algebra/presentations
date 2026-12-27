@@ -33,7 +33,13 @@ const Studies=(()=>{
       [[946,131],[1139,271],[1065,497],[828,497],[754,271],[946,198],[999,260],[1075,291],[1032,361],[1026,442],[946,423],[867,442],[861,361],[819,291],[894,260],[973,297],[989,347],[946,378],[904,347],[920,297]],
       [[[0,1],[2,3],[4,13],[5,14],[6,7],[8,9],[10,11],[12,18],[15,19],[16,17]],
        [[0,4],[1,2],[3,11],[5,6],[7,8],[9,10],[12,13],[14,19],[15,16],[17,18]],
-       [[0,5],[1,7],[2,9],[3,4],[6,15],[8,16],[10,17],[11,12],[13,14],[18,19]]],['a','b','c'])
+       [[0,5],[1,7],[2,9],[3,4],[6,15],[8,16],[10,17],[11,12],[13,14],[18,19]]],['a','b','c']),
+    diagram('pyritohedron','Pyritohedron',
+      [[0,0],[180,0],[360,0],[360,180],[360,360],[180,360],[0,360],[0,180],
+       [60,60],[300,60],[300,300],[60,300],[120,120],[180,120],[240,120],[240,180],[240,240],[180,240],[120,240],[120,180]],
+      [[[0,1],[2,9],[3,4],[5,6],[7,19],[8,12],[10,16],[11,18],[13,17],[14,15]],
+       [[0,7],[1,5],[2,3],[4,10],[6,11],[8,9],[12,19],[13,14],[15,16],[17,18]],
+       [[0,8],[1,2],[3,15],[4,5],[6,7],[9,14],[10,11],[12,13],[16,17],[18,19]]],['a','b','c'])
   ];
   const end=(g,v,w)=>w.reduce((i,x)=>g.next[i][x],v);
   const details={
@@ -55,6 +61,9 @@ const Studies=(()=>{
     squares:['r4,s2,(r2s)5,r3s=(r2s)2r',
       'This is a genuine Cayley graph. Put x = r²s. Check x⁵ = e and rx = x²r at all twenty starts. The red cycles have length four.',
       'Because s = r²x, every word reduces to xⁱrʲ with at most 5 × 4 possibilities. The equations hold everywhere and the graph is connected, so at least 20 are needed. The group is C₅ ⋊ C₄ with doubling action.'],
+    pyritohedron:['a2,b2,c2,ababc,abcac,abcbc',
+      'The long blue edge joins the top and bottom. Follow a pentagon, then repeat its colors from another vertex. The pyritohedron has the same edges and vertices as the dodecahedron, with different face angles.',
+      'The first pentagon gives c = (ab)². Since c² = e, c commutes with a and b. The second pentagon reduces to b = e, hence c = e. The third forces a = e.'],
     dodeca:['a2,b2,c2,ababc,abcac,abcbc',
       'All three colors are involutions. Each five-letter word goes around a pentagon from four starts, but fails to close from the other sixteen.',
       'The first pentagon gives c = (ab)², a central involution since (ab)⁴ = e. The second gives ab = cac = a, so b = e and then c = e. The last forces a = e. Try the three pentagons before the involutions instead.']

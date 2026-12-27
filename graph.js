@@ -506,6 +506,11 @@ const Diagram=(()=>{
     const arcs=edges.map(edge=>{
       const {i,j,c,two}=edge;
       const p=P[i],q=P[j];
+      if(G.shape==='pyritohedron'&&i===1&&j===5){
+        // Route the blue seam around the outside of the square projection.
+        extraX=Math.max(extraX,54);extraY=Math.max(extraY,54);
+        return '<g data-edge="1,5,2">'+path('M'+p.x+' '+p.y+' v-25 q0 -24 24 -24 h181 q24 0 24 24 v410 q0 24 -24 24 h-181 q-24 0 -24 -24 v-25',c,3)+'</g>';
+      }
       if(i===j)return '<g data-edge="'+i+','+j+','+c+'">'+loop(p,c,G.rank,mini)+'</g>';
       const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);
       let bend=0;

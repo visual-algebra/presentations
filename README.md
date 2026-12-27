@@ -136,7 +136,7 @@ The editor accepts arbitrary equations in free play. It never filters free play 
 
 ## Explore → Hidden groups
 
-The eight examples in `studies.js` start with all equations off. Try a different order after a reset. **Reveal the group** opens the explanation at any time.
+The nine examples in `studies.js` start with all equations off. Try a different order after a reset. **Reveal the group** opens the explanation at any time.
 
 | Equations | Group | Useful observation |
 | --- | --- | --- |
@@ -161,6 +161,7 @@ Select a fraction to test a path equality without imposing it. Green vertices ma
 | Seven spokes · step 3 | r³s = sr | 7 of 14 | C₂ |
 | Truncated tetrahedron | abc = e | 4 of 12 | V₄ |
 | Five tangled squares | All listed equations | 20 of 20 | C₅ ⋊ C₄ |
+| [Pyritohedron](https://weddslist.com/groups/cayley-plat/index.html) | ababc = e | 4 of 20 | {e} |
 | Dodecahedron | ababc = e | 4 of 20 | {e} |
 
 For Petersen, compare starts 1 and 6. For the dodecahedron, impose the three involutions first. The three pentagon words then take the group through D₄, C₂ and {e}. Try the three pentagon words alone to see C₅ instead.
