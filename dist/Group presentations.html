@@ -1570,11 +1570,11 @@ const Studies=(()=>{
         if(!layer)[0,-1,1].forEach((d,t)=>blue.push([v+t,15+3*((i+d+5)%5)+t]));
       });
     }
-    // Reflect the drawing so k runs counterclockwise in SVG coordinates.
+    // Reflect the drawing so a runs counterclockwise in SVG coordinates.
     // Keeping the numbered transitions preserves both example walks.
     for(const point of xy)point[1]*=-1;
-    return {...diagram('wedd10','One lap or five?',xy,[red,blue],['k','r']),
-      figure:10,walks:['rk2rk2rkrk','rk2rk']};
+    return {...diagram('wedd10','One lap or five?',xy,[red,blue],['a','b']),
+      figure:10,walks:['ba2ba2baba','ba2ba']};
   }
   const graphs=[
     star(5,2),
@@ -1655,11 +1655,11 @@ const Studies=(()=>{
     wedd9:['r6,s2,(rs)2,(rs)3',
       'The red arrows form four hexagons. Repeat a red step followed by a blue step. Starting at vertex 1 takes you around a square. Starting at vertex 2 takes you around a hexagon. Twelve starts give each result.',
       'The two return times force rs = e when imposed everywhere. With s² = e this gives r = s. Both colors swap the two vertices of C₂.'],
-    wedd10:['k3,r2,rk2rk2rkrk,(rk2rk)5',
-      'The red arrows k trace triangles. Each blue edge r swaps two vertices. Trace rk²rk²rkrk from vertex 2. It closes in one pass at this corner of each triangle. From vertex 1 it visits all five outer triangles before returning.',
-      'Set x = rk²rk. From any start the 30 words xⁱkʲrᵐ with 0 ≤ i < 5, 0 ≤ j < 3 and 0 ≤ m < 2 reach distinct vertices. Their return times are 1, 2, 3, 5 and 6 with counts 1, 5, 10, 4 and 10, matching Wedd’s second clue. Different words reaching the same vertex can have different return times.',
-      'Let u = rk²r. Since r² = k³ = e, we have u³ = e. Imposing rk²rk²rkrk = e everywhere gives uk²u⁻¹k = e, so u commutes with k.',
-      'Now (uk)³ = e. The last equation says (uk)⁵ = e, so uk = e. Thus r commutes with k. The two independent moves of orders 2 and 3 give C₆. Each vertex collects five corresponding corners.'],
+    wedd10:['a3,b2,ba2ba2baba,(ba2ba)5',
+      'The red arrows a trace triangles. Each blue edge b swaps two vertices. Trace ba²ba²baba from vertex 2. It closes in one pass at this corner of each triangle. From vertex 1 it visits all five outer triangles before returning.',
+      'Set x = ba²ba. From any start the 30 words xⁱaʲbᵐ with 0 ≤ i < 5, 0 ≤ j < 3 and 0 ≤ m < 2 reach distinct vertices. Their return times are 1, 2, 3, 5 and 6 with counts 1, 5, 10, 4 and 10, matching Wedd’s second clue. Different words reaching the same vertex can have different return times.',
+      'Let u = ba²b. Since a³ = b² = e, we have u³ = e. Imposing ba²ba²baba = e everywhere gives ua²u⁻¹a = e, so u commutes with a.',
+      'Now (ua)³ = e. The last equation says (ua)⁵ = e, so ua = e. Thus b commutes with a. The two independent moves of orders 3 and 2 give C₆. Each vertex collects five corresponding corners.'],
     petersen:['r5,s2,rs=sr3,r2s=sr,r3s=sr4,r4s=sr2',
       'From an outer vertex, sr moves two spokes along the inner star, so sr = r²s. From an inner vertex, sr advances one spoke on the outside, but r²s advances four.',
       'If s² = e and srs = r², conjugating twice gives r = r⁴. Together with r⁵ = e this forces r = e. Only the two layers survive.'],
@@ -3205,7 +3205,7 @@ if(typeof module!=='undefined')module.exports=Projection;
     function side(w){
       const text=fmt(w,pair,unit);
       if(pair.length!==3&&!(activity?.figure&&pair===names))return text;
-      return text.replace(/^([a-z]{2,4}?|rk²rk|krk²r)\1+$/,(s,base)=>
+      return text.replace(/^([a-z]{2,4}?|ba²ba|aba²b)\1+$/,(s,base)=>
         '('+base+')'+[...String(s.length/base.length)].map(n=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[n]).join(''));
     }
     return side(r.l)+' = '+side(r.r);

@@ -50,7 +50,7 @@ for(const g of S.graphs.filter(g=>g.walks)){
  for(const start of g.next.keys()){
   const seen=new Set(),counts={};
   for(let i=0;i<5;i++)for(let j=0;j<3;j++)for(let l=0;l<2;l++){
-   const w=A.word(('rk2rk'.repeat(i)+'k'.repeat(j)+'r'.repeat(l))||'e',g.names);
+   const w=A.word(('ba2ba'.repeat(i)+'a'.repeat(j)+'b'.repeat(l))||'e',g.names);
    const n=S.orbit(g,start,w).length-1;
    counts[n]=(counts[n]||0)+1;
    seen.add(S.end(g,start,w));

@@ -29,7 +29,7 @@
     function side(w){
       const text=fmt(w,pair,unit);
       if(pair.length!==3&&!(activity?.figure&&pair===names))return text;
-      return text.replace(/^([a-z]{2,4}?|rk²rk|krk²r)\1+$/,(s,base)=>
+      return text.replace(/^([a-z]{2,4}?|ba²ba|aba²b)\1+$/,(s,base)=>
         '('+base+')'+[...String(s.length/base.length)].map(n=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[n]).join(''));
     }
     return side(r.l)+' = '+side(r.r);
