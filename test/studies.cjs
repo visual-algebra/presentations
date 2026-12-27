@@ -1,6 +1,6 @@
 const A=global.Algebra=require('../algebra'),C=require('../catalog'),S=require('../studies'),D=require('../graph'),assert=require('node:assert/strict');
-const counts=[[10,10,5,5,5,5],[8,8,2,4,2],[14,14,7,7],[14,14,7,7],[12,12,12,4],[20,20,20,20],[20,20,20,4,4,4],[20,20,20,4,4,4],[12,12,6,6],[24,24,12,12],[30,30,10,30]];
-const sizes=[2,2,2,2,4,20,1,1,2,2,6];
+const counts=[[10,10,5,5,5,5],[8,8,2,4,2],[14,14,7,7],[14,14,7,7],[12,12,12,4],[20,20,20,20],[20,20,20,4,4,4],[20,20,20,4,4,4],[12,12,6,6],[8,8,4,4],[16,16,8,16],[24,24,12,12],[30,30,10,30],[16,16,8,8,16],[16,16,8,8,16],[32,32,16,16,32],[32,32,16,16,32],[12,12,6,6],[32,32,16,16],[32,32,16,16]];
+const sizes=[2,2,2,2,4,20,1,1,2,4,8,2,6,8,8,8,16,2,16,16];
 for(const [i,g] of [...S.graphs,...S.mysteries].entries()){
  const rows=A.parse(g.rules.join(','),g.names);
  if(g.next){
@@ -24,7 +24,7 @@ for(const [i,g] of [...S.graphs,...S.mysteries].entries()){
 }
 console.log('All study subsets, graph transitions and quotient maps passed.');
 
-for(const g of S.graphs.filter(g=>g.figure)){
+for(const g of S.graphs.filter(g=>g.walks)){
  const walk=A.word(g.walks[0],g.names);
  const periods=g.next.map((_,i)=>S.orbit(g,i,walk).length-1);
  const [short,long]=g.figure===10?[1,5]:[2,3];
@@ -49,4 +49,10 @@ for(const g of S.graphs.filter(g=>g.figure)){
   assert.equal(seen.size,30);
   assert.deepEqual(counts,{1:1,2:5,3:10,5:4,6:10});
  }
+}
+
+for(const g of S.graphs.filter(g=>g.mod)){
+ const row=A.parse(g.rules[2],g.names)[0];
+ const counts=[0,1,2,3].map(i=>Math.floor(S.end(g,i,row.l)/4));
+ assert.deepEqual(counts,g.mod===2?[1,0,1,0]:[0,2,2,0]);
 }

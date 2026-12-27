@@ -13,13 +13,20 @@ const S=require('../studies');
  const btn=x=>p.locator('[data-action="'+x+'"]:visible').first().click();
  const idle=async()=>p.waitForSelector('#group b');
  await p.goto(url);await p.waitForSelector('#landing');await btn('regular');await shot('gallery');
- for(const g of S.graphs){
+ assert.equal(await p.locator('a[href="#regular/squares"]').count(),0);
+ for(const g of S.graphs.filter(g=>!g.valid)){
   await p.locator('a[href="#regular/'+g.id+'"]').click();
   await p.waitForFunction(t=>document.querySelector('#activity h2')?.innerText===t,g.title);
   await idle();await p.waitForSelector('#plot .original');
+  if(g.mod){
+   assert.equal(await p.locator('.original .vertex').count(),4);
+   await btn('fail');await btn('trace');
+   await p.waitForSelector('.bean-meter:has-text("'+(g.mod===2?'1 bean':'2 beans')+'")');
+   await btn('unfold');
+  }
   assert.equal(await p.locator('.original .vertex').count(),g.xy.length);
   if(!g.valid){await btn('fail');assert.match(await p.innerText('#walk'),/Different/);await btn('pass')}
-  if(g.figure){
+  if(g.walks){
    assert.match(await p.innerText('#caption'),/After each pass/);
    await btn('fail');
    assert.equal((await p.innerText('#caption')).split('→').length-1,g.figure===10?5:3);
@@ -36,6 +43,8 @@ const S=require('../studies');
    await p.locator('#rules input').nth(j).click();await idle();
    if(g.id==='dodeca'&&j===3)await shot('pentagon');
   }
+  assert.match(await p.innerText('#message'),/These relations define/);
+  if(g.id==='petersen')assert.match(await p.innerText('#message'),/C₂/);
   await btn('fibers');await shot(g.id+'-end');
   assert.match(await p.innerText('#walk'),/vertices/);
   await btn('proof');await btn('close');

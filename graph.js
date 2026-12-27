@@ -349,7 +349,10 @@ const Diagram=(()=>{
         P.forEach(p=>p.cycle=3);
       }
     }else if(G.xy){
-      G.xy.forEach(([x,y],i)=>put(i,x,y,N===20?14:N===12?17:22));
+      G.xy.forEach(([x,y],i)=>{
+        put(i,x,y,N===20?14:N===12?17:22);
+        if(G.roundRings||(G.roundOuter&&i<N/2))P[i].rim=true;
+      });
     }else if(G.rank===1){
       if(full){
         if(N<=2)finite();

@@ -71,7 +71,7 @@
   const memory=new Map();
   let id,mode,activity,goal,target,names,initial,log,at,rows,model,view,editing=-1,radius=3,labels=true,walk=[],targetWalk=[],bad=[],replay=null,seq=0,worker,timer;
   let zoom=1,pan=[0,0],drag,plots=[],busy=false,transfer=null;
-  let inspectRow=0,start=0,fibers=false;
+  let inspectRow=0,start=0,fibers=false,unfold=false;
   const directory=sequences(C);
   const groupFor=key=>directory.find(t=>t.id===key);
   const sequenceList=directory.flatMap(t=>t.options);
@@ -121,7 +121,7 @@
       action('cabley','“Cabley” diagrams','See S₄ and A₅ through the eyes of Douglas Hofstadter and Francisco Lara-Dammer.',preview(sequenceList.find(t=>t.id==='a5/4')))+
       action('example','More experiments','Explore an infinite grid or ten million vertices.',mini('c9'))+'</section>'+
       '<div class="home-right"><section class="panel"><h2>Cayley or not?</h2>'+
-      action('regular','Test regularity','Trace matching paths from different starts. What happens if a local equation holds everywhere?',petersen)+'</section>'+
+      action('regular','Non-Cayley graphs','Where does regularity fail? What group do the resulting relations define?',petersen)+'</section>'+
       '<section class="panel"><h2>Challenges</h2>'+
       action('build','Build a target','Read a Cayley graph and find a minimal presentation.',mini('d5'))+
       action('trim','Remove relations','Can two minimal sets have different sizes?',mini('d3'))+'</section></div>';
@@ -303,14 +303,16 @@
   function gallery(tab){
     const collection=['polyhedra','diquaternion','cabley'].includes(tab);
     const isExplore=collection||['collapse','mystery','regular','example'].includes(tab);
-    const menu=isExplore?[['collapse','Collapse to {e}'],['mystery','Hidden groups'],['regular','Cayley or not?'],['cabley','“Cabley” diagrams'],['polyhedra','Polyhedra'],['diquaternion','Diquaternion groups'],['example','More experiments']]:[['build','Build a target'],['trim','Remove relations']];
+    const menu=isExplore?[['collapse','Collapse to {e}'],['mystery','Hidden groups'],['regular','Non-Cayley graphs'],['cabley','“Cabley” diagrams'],['polyhedra','Polyhedra'],['diquaternion','Diquaternion groups'],['example','More experiments']]:[['build','Build a target'],['trim','Remove relations']];
     const tabs='<div class="tabs">'+menu.map(([k,v])=>btn(k,v,tab===k?'active':'')).join('')+'</div>';
     if(collection){modal('Explore',tabs+graphCollection(tab),true);return}
-    const list=lists[tab];
+    // Keep previously shared links to the valid comparison working.
+    const list=tab==='regular'?lists.regular.filter(g=>!g.valid):lists[tab];
     const intro={
       collapse:'Each presentation gives the trivial group. Add the equations in any order. Can you explain why both generators disappear?',
       mystery:'Which group is hiding in these relations? Try them in any order and predict the group before adding the last one.',
-      regular:'A path equality in a Cayley graph holds at every start or at none. Test the original coloring, then impose its local equations on the free group. One of the three 20-vertex graphs passes the test.',
+      regular:'Every diagram here fails the Cayley test with the colors and directions shown. <b>Where does regularity fail?</b> Find a walk that closes from one start but stays open from another. <b>What group do the relations define?</b> Impose them everywhere, then choose Show mergers to see which vertices coincide.</p>'+
+        '<p>Five examples draw on <a href="https://weddslist.com/groups/building/valid.html" target="_blank" rel="noopener noreferrer">N. S. Wedd’s <i>Valid and Invalid Cayley Diagrams</i></a>. His <a href="https://weddslist.com/groups/building/tbe.html" target="_blank" rel="noopener noreferrer">toll-bean rules</a> explain the orange triangles on the two squares.',
       example:'Change one relation at a time. Predict the order before you check the graph.',
       build:'Read the colored graph, then present the same group with as few equations as you can. Each equality counts once.',
       trim:'Start with too many relations. Remove one at a time, keeping the target group. Can two minimal sets have different sizes?'
@@ -319,8 +321,8 @@
       const key=tab+'/'+t.id,done=get('done.'+key);
       let inside='';
       if(tab==='regular'){
-        const {box:b,html}=Diagram.preview(Studies.source(t),t.names);
-        inside='<svg viewBox="'+[b.x-b.width/2,b.y-b.height/2,b.width,b.height].join(' ')+'" aria-hidden="true">'+html+'</svg><b>'+t.title+'</b><small>'+t.next.length+' vertices'+(t.figure?' · Wedd, Fig. '+t.figure:'')+'</small>';
+        const {box:b,html}=Diagram.preview(Studies.source(t.square||t),t.names);
+        inside='<svg viewBox="'+[b.x-b.width/2,b.y-b.height/2,b.width,b.height].join(' ')+'" aria-hidden="true">'+html+(t.mod?tollMarks(t):'')+'</svg><b>'+t.title+'</b><small>'+t.next.length+(t.mod?' states':' vertices')+'</small>';
       }else if(tab==='build'){
         const G=A.graph(A.target(t)),{box:b,html}=Diagram.preview(G,t.names);
         inside='<svg viewBox="'+[b.x-b.width/2,b.y-b.height/2,b.width,b.height].join(' ')+'" aria-hidden="true">'+html+'</svg>'+
@@ -414,7 +416,7 @@
     view=mode==='build'?'target':mode==='regular'?'both':'mine';
     $('#board').classList.toggle('study',mode==='regular');
     $('#board h2').textContent=mode==='regular'?'Regularity test':'Cayley graph';
-    inspectRow=mode==='regular'?names.length:0;start=0;fibers=false;
+    unfold=false;inspectRow=mode==='regular'?names.length:0;start=0;fibers=false;
     initial=activity&&mode!=='build'?activity.rules.flatMap(x=>A.parse(x,names)).map(r=>({...r,off:['collapse','mystery','regular','player'].includes(mode)})):[];
     if(mode==='regular')start=Studies.analyze(item,initial[inspectRow]).pass[0];
     ({log,at}=memory.get(id)||{log:[],at:-1});
@@ -823,10 +825,20 @@
   }
   // Compare a path equality at every vertex of the fixed diagram.
   // This never supplies a decision about equality in the presented group.
+  function tollMarks(g){
+    return g.tolls.map(([a,b])=>{
+      const [x,y]=g.square.xy[a],[u,v]=g.square.xy[b];
+      const angle=Math.atan2(v-y,u-x)*180/Math.PI;
+      return '<path transform="translate('+(x+u)/2+' '+(y+v)/2+') rotate('+angle+')" d="M15 0L-11 -13V13Z" fill="#ef8515" stroke="white" stroke-width="1.5"/>';
+    }).join('');
+  }
+  const beanCount=i=>Math.floor(i/4);
+  const beans=i=>beanCount(i)+' bean'+(beanCount(i)===1?'':'s');
+  const stateName=i=>activity.mod?(i%4+1)+' · '+beans(i):i+1;
   function studyDraw(){
     const g=activity,G=model.graph,src=Studies.source(g),n=g.next.length;
     const r=rows[inspectRow],{pass,fail,pairs}=Studies.analyze(g,r);
-    const [l,h]=pairs[start],ok=l===h;
+
     const map=Studies.projection(g,G);
     // With the valid 20-vertex coloring, the verified bijection gives
     // the same layout on both sides without assuming it in advance.
@@ -834,23 +846,29 @@
       G.xy=[];map.forEach((j,i)=>G.xy[j]=g.xy[i]);
     }
     const dataView=view!=='mine',showFibers=fibers&&map;
+    const compact=g.mod&&!unfold&&!showFibers;
+    if(compact)start%=4;
+    const [l,h]=pairs[start],ok=l===h;
+    const site=i=>compact?i%4:i;
     $('#switch').hidden=false;
     $('#switch').innerHTML=[['both','Compare'],['source','Original'],['mine','Cayley graph']].map(([k,v])=>btn(k,v,view===k?'active':'')).join('')+
+      (g.mod&&dataView&&!showFibers?btn('unfold',compact?'Show '+n+' states':'Toll square','tint'):'')+
       (map?btn('fibers',showFibers?'Show paths':'Show mergers',showFibers?'active':''):'');
     plots=[];
     function figure(graph,title,original){
       const {box:b,html}=Diagram.draw(graph,names,original||labels);
-      plots.push({b,G:graph,original});
-      return '<figure class="'+(original?'original':'computed')+'"><figcaption>'+title+'</figcaption><svg role="img" aria-label="'+title+'">'+html+'</svg></figure>';
+      plots.push({b,G:graph,original,compact:original&&compact});
+      const extra=original&&compact?tollMarks(g)+'<text class="bean-meter" y="6" text-anchor="middle" font-size="18" font-weight="600" fill="#9c4800">'+beans(start)+' at start</text>':'';
+      return '<figure class="'+(original?'original':'computed')+'"><figcaption>'+title+'</figcaption><svg role="img" aria-label="'+title+'">'+html+extra+'</svg></figure>';
     }
-    $('#plot').innerHTML=(dataView?figure(src,(g.id==='wedd10'?'Reconstruction':'Original')+' · '+n+' vertices',true):'')+
+    $('#plot').innerHTML=(dataView?figure(compact?Studies.source(g.square):src,g.mod?(compact?'Toll square · modulo '+g.mod:'States · corner and bean count'):(g.id==='wedd10'?'Two rings of triangles':'Original')+' · '+n+' vertices',true):'')+
       (view!=='source'?figure(G,'Presented group · '+(model.name||'order '+order(model.size)),false):'');
-    function vertex(svg,i){return svg.querySelector('[data-index="'+i+'"]')}
+    function vertex(svg,i){return svg.querySelector('[data-index="'+site(i)+'"]')}
     function highlight(svg,w,cls){
       let p=start;
       for(const c of w){
         const q=g.next[p][c],color=Math.abs(c);
-        const line=svg.querySelector('[data-edge="'+[p,q,color].join()+'"]')||svg.querySelector('[data-edge="'+[q,p,color].join()+'"]');
+        const line=svg.querySelector('[data-edge="'+[site(p),site(q),color].join()+'"]')||svg.querySelector('[data-edge="'+[site(q),site(p),color].join()+'"]');
         line?.classList.add(cls);p=q;
       }
     }
@@ -862,7 +880,7 @@
           const el=vertex(svg,j);
           el.querySelector('circle:last-of-type').setAttribute('fill','hsl('+((k*137.5+153)%360)+' 68% 82%)');
           el.querySelector('text')?.setAttribute('fill','#182f3a');
-          if(plot.original)el.querySelector('title').textContent=(j+1)+' → '+fmt(G.nodes[k].w);
+          if(plot.original)el.querySelector('title').textContent=stateName(j)+' → '+fmt(G.nodes[k].w);
         });
       }else if(plot.original){
         for(const p of pass)vertex(svg,p).classList.add('agrees');
@@ -883,16 +901,23 @@
       $('#walk').innerHTML='<b>'+n+' → '+G.nodes.length+(G.nodes.length===1?' vertex':' vertices')+'</b><span>'+ (g.valid?'Every vertex stays distinct.':'Each color collects '+(n/G.nodes.length)+' original vertices.')+'</span>'+btn('fibers','Back to paths','tint');
     }else{
       $('#caption').innerHTML=dataView?'Green fill marks the '+pass.length+' starts where '+math(eq(r))+' holds. Select any numbered vertex.':'The equations checked on the left hold at every vertex of this Cayley graph.';
+      if(dataView&&g.mod)$('#caption').innerHTML=compact?'Green corners preserve the full state for '+math(eq(r))+'. Select a corner to start with zero beans.':'Each label shows corner · beans. Green marks the '+pass.length+' matching states.';
       if(dataView&&g.walks&&inspectRow>=2){
         const word=A.word(g.walks[inspectRow-2],names);
         const path=Studies.orbit(g,start,word);
         $('#caption').innerHTML+=' <br>After each pass of '+math(fmt(word))+' · <b>'+path.map(i=>i+1).join(' → ')+'</b>';
       }
-      $('#walk').innerHTML='<div class="probe"><b>Start '+(start+1)+'</b><span class="pathA">'+math(fmt(r.l))+' → '+(l+1)+'</span><span class="pathB">'+math(fmt(r.r))+' → '+(h+1)+'</span><strong class="'+(ok?'yes':'no')+'">'+(ok?'Same endpoint':'Different endpoints')+'</strong></div>'+
+      $('#walk').innerHTML='<div class="probe"><b>Start '+stateName(start)+'</b><span class="pathA">'+math(fmt(r.l))+' → '+stateName(l)+'</span><span class="pathB">'+math(fmt(r.r))+' → '+stateName(h)+'</span><strong class="'+(ok?'yes':'no')+'">'+(ok?'Same endpoint':'Different endpoints')+'</strong></div>'+
         '<div class="probe-buttons">'+btn('trace',icon('play',15)+' Trace')+btn('pass','Try a match','tint')+(fail.length?btn('fail','Show a failure','warn'):'')+'</div>';
     }
     $('#message').hidden=false;$('#message').className=map?'success':'';
+    if(map&&!g.valid&&rows.every(row=>!row.off)){
+      const result=model.name==='{e}'?'the trivial group {e}':model.name||'a group of order '+G.nodes.length;
+      $('#message').textContent='These relations define '+result+'. '+(G.nodes.length===1?'Its one element collects ': 'Each of its '+G.nodes.length+' elements collects ')+(n/G.nodes.length)+' '+(g.mod?'states':'vertices')+'.'+(showFibers?' Matching colors show the mergers.':' Choose Show mergers to see which ones.');
+      return;
+    }
     $('#message').textContent=showFibers?'Each starting vertex has a unique image. Following a color before or after merging gives the same result.':map?(g.valid?'All '+n+' vertices survive. Every move agrees with the original.':n+' vertices collapse to '+G.nodes.length+'. Use Show mergers to see which ones coincide.'):
+      g.mod?'The paths agree from '+pass.length+' of '+n+' states. Each state records one of four corners and a count from 0 to '+(g.mod-1)+'.':
       fail.length?'The paths agree at '+pass.length+' of '+n+' starts. In a Cayley graph, agreement at one start forces agreement everywhere.':'This equation holds at all '+n+' starts. Check another equation.';
   }
   function traceStudy(){
@@ -913,10 +938,11 @@
       if(!svg.isConnected)return;
       for(const [k,w] of moves.entries()){
         if(step&&w.length)positions[k]=activity.next[positions[k]][w.shift()];
-        const pos=activity.xy[positions[k]];
+        const pos=plots[0].compact?activity.square.xy[positions[k]%4]:activity.xy[positions[k]];
+        if(!k&&plots[0].compact)svg.querySelector('.bean-meter').textContent=beans(positions[k]);
         markers[k].setAttribute('cx',pos[0]);markers[k].setAttribute('cy',pos[1]);
       }
-      $('#walk .probe').innerHTML='<b>Step '+step+' / '+length+'</b>'+words.map((w,k)=>'<span class="path'+(k?'B':'A')+'">'+math(fmt(w.slice(0,step)))+' → '+(positions[k]+1)+'</span>').join('');
+      $('#walk .probe').innerHTML='<b>Step '+step+' / '+length+'</b>'+words.map((w,k)=>'<span class="path'+(k?'B':'A')+'">'+math(fmt(w.slice(0,step)))+' → '+stateName(positions[k])+'</span>').join('');
       if(step++<length)setTimeout(advance,520);
       else setTimeout(()=>{if(svg.isConnected)draw()},900);
     }
@@ -1011,7 +1037,7 @@
     if(!drag||drag.ptr!==e.pointerId)return;
     const {v,moved,plot}=drag;drag=null;
     if(v&&!moved&&!busy){
-      if(plot.original){start=+v.dataset.index;fibers=false;draw();return}
+      if(plot.original){start=+v.dataset.index;if(fibers&&activity.mod)unfold=true;fibers=false;draw();return}
       if(mode==='regular')return;
       const p=plot.G.nodes[+v.dataset.index];
       if(plot.isGoal&&view==='both')view='target';
@@ -1035,7 +1061,7 @@
   function proof(){
     if(mode==='regular'||mode==='mystery'){
       const title=mode==='regular'?activity.title+' · '+(activity.valid?'Cayley':'Non-Cayley coloring'):activity.answer+' · order '+activity.order;
-      const credit=activity.figure?'<p>Adapted from N. S. Wedd, <a href="https://weddslist.com/groups/building/valid.html" target="_blank" rel="noopener noreferrer">Valid and Invalid Cayley Diagrams, Fig. '+activity.figure+'</a>. '+
+      const credit=activity.mod?'<p>Adapted from N. S. Wedd’s <a href="https://weddslist.com/groups/building/valid.html" target="_blank" rel="noopener noreferrer">Fig. '+activity.figure+'</a> and <a href="https://weddslist.com/groups/building/tbe.html" target="_blank" rel="noopener noreferrer">toll-bean rules</a>. Blue represents his black move k.</p>':activity.figure?'<p>Adapted from N. S. Wedd, <a href="https://weddslist.com/groups/building/valid.html" target="_blank" rel="noopener noreferrer">Valid and Invalid Cayley Diagrams, Fig. '+activity.figure+'</a>. '+
         (activity.figure===10?'Blue arrows represent Wedd’s black move k.':'Wedd’s black arrows are red (r) here. His red edges are blue (s).')+'</p>':'';
       modal(title,note()+credit+'<ol>'+activity.proof.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+(mode==='regular'?'<p>Each listed equation holds somewhere on the original graph. Checking it imposes it at every vertex in the presented group. A failure concerns the indicated colors and directions. The uncolored skeleton can have other decorations.</p>':''));
     }else if(mode==='collapse')modal('Why does everything collapse?',note()+'<ol>'+activity.proof.map(x=>'<li>'+x+'</li>').join('')+'</ol>');
@@ -1132,6 +1158,7 @@
       case 'trace':traceStudy();break;
       case 'inspect':inspectAt(i);break;
       case 'pass':case 'fail':inspectAt(inspectRow,x);break;
+      case 'unfold':unfold=!unfold;start%=4;draw(true);break;
       case 'fibers':fibers=!fibers;view='both';draw(true);break;
       case 'help':help();break;
       case 'limits':limits();break;
