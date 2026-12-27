@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),A=global.Algebra=require('../algebra');
 const C=require('../catalog'),D=require('../graph'),Triples=require('../triples');
 const triples=require('../sequences')(C).flatMap(g=>g.options).filter(t=>t.names.length===3);
-assert.equal(new Set(triples.map(t=>t.shape)).size,47);
+assert.equal(new Set(triples.map(t=>t.shape)).size,48);
 assert.ok(C.library.every(t=>t.names.length===2));
 let total=0;
 for(const t of triples){

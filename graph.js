@@ -320,6 +320,17 @@ const Diagram=(()=>{
       G.xy=triples.project(G);
       const r={cube:24,nauru:28,permutahedron:32,octahedral:G.depth?20:27}[G.shape]||23;
       G.xy.forEach(([x,y],i)=>put(i,x,y,r));
+      if(['affineSeven','affineReverse','linearThree','linearThreeProduct','binaryIcosahedral','binaryIcosahedralProduct'].includes(G.shape)){
+        P.forEach(p=>p.cycle=1);
+        orbit(P,1).forEach((v,i)=>P[v].normal=Array(i).fill(1));
+      }
+      if(['quaternionNine','Q8rtC9'].includes(G.shape)){
+        P.forEach(p=>p.cycle=G.rank);
+        for(const e of E)if(e.c!==G.rank){
+          const a=P[e.i],b=P[e.j],d=Math.hypot(a.x-b.x,a.y-b.y);
+          if(d>100)e.curve=(e.c===1?1:-1)*Math.min(155,d*.38);
+        }
+      }
       if(G.shape==='heisenberg')for(const [i,v] of G.sites.entries()){
         const word=Array(v%3).fill(1).concat(Array(Math.floor(v/3)%3).fill(2),Array(Math.floor(v/9)).fill(3));
         P[i].central=true;P[i].normal=word;
@@ -484,7 +495,7 @@ const Diagram=(()=>{
     if(portraits[G.shape]&&G.style==='Portrait'&&!G.paint)
       return portraits.render(G,portraits[G.shape],mini,labels,box,p=>vertexLabel(p,names));
     const octagonal=P.length===48&&P[0].solid&&P[0].cycle===1;
-    const aligned=alignedRings(G),tip=mini?Math.max(26,box.height*(portraits[G.shape]||octagonal ? .032 : .071)):13;
+    const aligned=alignedRings(G),tip=mini?Math.max(26,box.height*(portraits[G.shape]||octagonal||P.length>=42&&G.sites ? .032 : .071)):13;
     if(aligned){
       Object.assign(box,{x:0,y:0,width:510,height:510});
       for(const p of P){

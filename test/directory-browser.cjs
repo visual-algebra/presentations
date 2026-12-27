@@ -13,9 +13,9 @@ const {pathToFileURL}=require('node:url');
   const dir=()=>click('nav [data-action=groups]');
   const idle=async()=>{await page.waitForSelector('#group b');await page.waitForSelector('#plot svg')};
   await page.goto(url);await dir();
-  assert.equal(await page.locator('.all-groups button').count(),104);
+  assert.equal(await page.locator('.all-groups button').count(),111);
   await click('#show-triples');
-  assert.equal(await page.locator('#triples a').count(),47);
+  assert.equal(await page.locator('#triples a').count(),48);
   const previews=await page.locator('#triples a').evaluateAll(cards=>cards.map(card=>[
    card.querySelector('small').textContent,card.querySelectorAll('.vertex').length]));
   for(const [caption,n] of previews)assert.ok(caption.startsWith('Order '+n+' · '),caption);
@@ -23,7 +23,8 @@ const {pathToFileURL}=require('node:url');
   await page.locator('#triples a').nth(15).scrollIntoViewIfNeeded();await shot('more3');
   await page.locator('#triples a').last().scrollIntoViewIfNeeded();await shot('last3');
   for(const [id,n,rank,index] of [['c3',3,1],['agl15',20,2],['c30',30,2],['c6',6,2,2],
-    ['dic6',12,3,5],['dq8',16,3,8],['c22',22,2],['torus',12,2],['c25',25,2],['c8xv4',32,3],['c3x3',27,3],['d3xv4',24,3],['dq16',32,3],['c3rtd3',18,3]]){
+    ['dic6',12,3,5],['dq8',16,3,8],['c22',22,2],['torus',12,2],['c25',25,2],['c8xv4',32,3],['c3x3',27,3],['d3xv4',24,3],['dq16',32,3],['c3rtd3',18,3],
+    ['c7rtc6',42,2],['gl23',48,2],['q8rtc9',72,3,2],['s5',120,2],['a5xc2',120,2],['2i',120,2]]){
    if(id!=='c3')await dir();
    await click('dialog [data-key="'+id+'"]');
    await shot('choose-'+id);
@@ -37,7 +38,7 @@ const {pathToFileURL}=require('node:url');
    if(rank===1)assert.equal(await page.locator('#plot [data-edge]').count(),3);
    if(id==='c22')assert.equal(await page.locator('#plot [data-edge$=",2"]').count(),11);
    await shot('dir-'+id);
-   if(['dic6','dq8','dq16','c3','c22','c3x3'].includes(id)){
+   if(['dic6','dq8','dq16','c3','c22','c3x3','q8rtc9','2i'].includes(id)){
     await click('#view-final');
     const count=await page.locator('#rules .seq-row').count();
     for(let i=0;i<count;i++){await click('#actions [data-action=next]');await idle()}
@@ -49,6 +50,6 @@ const {pathToFileURL}=require('node:url');
   }
   await dir();
   await page.fill('#find-group','DQ16');assert.equal(await page.locator('#triples a').count(),7);
-  assert.deepEqual(errors,[]);console.log('Verified 104 groups, 47 triple diagrams, cyclic choices and new playback on '+url);
+  assert.deepEqual(errors,[]);console.log('Verified 111 groups, 48 triple diagrams, cyclic choices and new playback on '+url);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -113,18 +113,22 @@
     const petersen=thumb(Studies.source(Studies.graphs[0]),['r','s']);
     $('#landing').innerHTML='<section class="panel directory"><div class="row"><h2>Choose a group</h2>'+btn('groups','All '+directory.length+' groups →','tint')+'</div>'+
       '<p>Start with the free group. Pick a presentation, arrange its relations, then apply them one at a time or animate the whole sequence.</p>'+
-      '<div class="featured">'+['d3','d4','q8','dic6','a4','s4','a5'].map(k=>groupCard(groupFor(k))).join('')+'</div></section>'+
-      '<section class="panel"><h2>Explore</h2>'+
+      '<div class="featured">'+['d4','q8','dic6','a4','dq8','s4','a5'].map(k=>groupCard(groupFor(k))).join('')+'</div></section>'+
+      '<section class="panel activities"><h2>Explore</h2>'+
       action('free','Free play','Choose one, two or three generators and add your own relations.',free)+
       action('collapse','Collapse to {e}','How can two generators both disappear?',mini('trivial'))+
       action('mystery','Hidden groups','Recognize a familiar group in an unfamiliar presentation.',mini('q8'))+
       action('cabley','“Cabley” diagrams','See S₄ and A₅ through the eyes of Douglas Hofstadter and Francisco Lara-Dammer.',preview(sequenceList.find(t=>t.id==='a5/4')))+
-      action('example','More experiments','Explore an infinite grid or ten million vertices.',mini('c9'))+'</section>'+
-      '<div class="home-right"><section class="panel"><h2>Cayley or not?</h2>'+
       action('regular','Non-Cayley graphs','Where does regularity fail? What group do the resulting relations define?',petersen)+'</section>'+
-      '<section class="panel"><h2>Challenges</h2>'+
+      '<section class="panel activities"><h2>Challenges</h2>'+
       action('build','Build a target','Read a Cayley graph and find a minimal presentation.',mini('d5'))+
-      action('trim','Remove relations','Can two minimal sets have different sizes?',mini('d3'))+'</section></div>';
+      action('trim','Remove relations','Can two minimal sets have different sizes?',mini('d3'))+'</section>'+
+      '<section class="panel experiments"><h2>Experiments</h2><div>'+C.examples.map(t=>{
+        const rows=A.parse(t.rules.join(','),t.names);
+        const graph=A.graph(A.solve(rows.map(r=>r.rel),t.names),3);
+        return '<a class="group-choice" href="#example/'+t.id+'">'+thumb(graph,t.names)+
+          '<b>'+t.title+'</b><small>'+promptFor(t)+'</small></a>';
+      }).join('')+'</div></section>';
   }
   function groups(){
     const sorted=directory.slice().sort((a,b)=>a.order-b.order);
@@ -139,7 +143,7 @@
       const q=normalize(field.value);
       let count=0;
       sorted.forEach((t,i)=>{
-        const aliases={'2o':'binary octahedral group 2O double cover S4',c4xv4:'C4xC2xC2 C4xC22',c6xv4:'C6xC2xC2 C6xC22',c8xv4:'C8xC2xC2 C8xC22',d3xv4:'D3xC2xC2 D3xC22',c3x3:'C3xC3xC3',c2x3:'C2xC2xC2',s4:'Douglas Hofstadter cabley truncated cube truncated octahedron rhombicuboctahedron',a5:'Francisco Lara-Dammer triangles decagons',a4:'truncated tetrahedron cuboctahedron',a4xc2:'truncated cube',dic6xc2:'Dic6xC2',dic8:'Dic8',q32:'Dic16',d3:'S3',sl23:'SL2Z3 binary tetrahedral'};
+        const aliases={'2i':'binary icosahedral SL2Z5 double cover A5',gl23:'GL2Z3 general linear',c7rtc6:'AGL1Z7 affine',a5xc2:'full icosahedral','2o':'binary octahedral group 2O double cover S4',c4xv4:'C4xC2xC2 C4xC22',c6xv4:'C6xC2xC2 C6xC22',c8xv4:'C8xC2xC2 C8xC22',d3xv4:'D3xC2xC2 D3xC22',c3x3:'C3xC3xC3',c2x3:'C2xC2xC2',s4:'Douglas Hofstadter cabley truncated cube truncated octahedron rhombicuboctahedron',a5:'Francisco Lara-Dammer triangles decagons',a4:'truncated tetrahedron cuboctahedron',a4xc2:'truncated cube',dic6xc2:'Dic6xC2',dic8:'Dic8',q32:'Dic16',d3:'S3',sl23:'SL2Z3 binary tetrahedral'};
         const ok=!q||(+q===t.order)||(!/^\d+$/.test(q)&&[t.name,t.key,aliases[t.id],...t.options.filter(s=>s.shape||s.portrait).map(s=>s.label)].some(x=>x&&normalize(x).includes(q)));
         cards[i].hidden=!ok;if(ok)count++;
       });
@@ -244,11 +248,19 @@
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;
   }
+  const regularTour=Studies.graphs.filter(g=>!g.valid);
   const tour=['s4/9','s4/10','a5/4','a5/5'];
   function tourControls(){
-    const part=mode==='player'?tour.indexOf(activity.id):-1,bar=$('#portrait-tour');
+    const regular=mode==='regular',bar=$('#portrait-tour');
+    const part=regular?regularTour.indexOf(activity):mode==='player'?tour.indexOf(activity.id):-1;
     bar.hidden=part<0;
     if(bar.hidden)return;
+    if(regular){
+      bar.innerHTML=btn('tour-back','← Back','','title="'+(part?'Previous example':'Return to the collection')+'"')+
+        '<strong>Example '+(part+1)+' of '+regularTour.length+'</strong>'+
+        btn('tour-next','Next →','',part===regularTour.length-1?'disabled':'');
+      return;
+    }
     $('#activity p').textContent=(view==='mine'&&at<rows.length?'Add all the relations to see ':'')+activity.hint;
     const artist=part<2?'Doug’s original drawing (Bologna, 2002)':'Francisco’s original drawing (2002)';
     bar.innerHTML=btn('tour-back','← Back','','title="'+(part?'Previous diagram':'Return to the collection')+'"')+
@@ -303,11 +315,12 @@
   function gallery(tab){
     const collection=['polyhedra','diquaternion','cabley'].includes(tab);
     const isExplore=collection||['collapse','mystery','regular','example'].includes(tab);
-    const menu=isExplore?[['collapse','Collapse to {e}'],['mystery','Hidden groups'],['regular','Non-Cayley graphs'],['cabley','“Cabley” diagrams'],['polyhedra','Polyhedra'],['diquaternion','Diquaternion groups'],['example','More experiments']]:[['build','Build a target'],['trim','Remove relations']];
-    const tabs='<div class="tabs">'+menu.map(([k,v])=>btn(k,v,tab===k?'active':'')).join('')+'</div>';
+    const menu=isExplore?[['collapse','Collapse to {e}'],['mystery','Hidden groups'],['regular','Non-Cayley graphs'],['cabley','“Cabley” diagrams'],['polyhedra','Polyhedra'],['diquaternion','Diquaternion groups']]:[['build','Build a target'],['trim','Remove relations']];
+    const tabs='<div class="tabs">'+menu.map(([k,v])=>btn(k,v,tab===k?'active':'')).join('')+'</div>'+
+      (isExplore?'<div class="experiment-links">'+C.examples.map(t=>'<a href="#example/'+t.id+'">'+t.title+'</a>').join('')+'</div>':'');
     if(collection){modal('Explore',tabs+graphCollection(tab),true);return}
     // Keep previously shared links to the valid comparison working.
-    const list=tab==='regular'?lists.regular.filter(g=>!g.valid):lists[tab];
+    const list=tab==='regular'?regularTour:lists[tab];
     const intro={
       collapse:'Each presentation gives the trivial group. Add the equations in any order. Can you explain why both generators disappear?',
       mystery:'Which group is hiding in these relations? Try them in any order and predict the group before adding the last one.',
@@ -395,7 +408,7 @@
     if(home){
       id=null;activity=null;goal=null;mode='home';model=null;landing();
       all('nav button').forEach(b=>b.classList.remove('active'));
-      if(kind==='explore'&&['cabley','polyhedra','diquaternion'].includes(group))gallery(group);
+      if(kind==='explore'&&['cabley','polyhedra','diquaternion','regular'].includes(group))gallery(group);
       return;
     }
     const rank=group==='1'||group==='3'?+group:2;
@@ -1118,7 +1131,14 @@
       case 'rank':location.hash=i===2?'free':'free/'+i;break;
       case 'groups':groups();break;
       case 'tour-back':case 'tour-next':{
-        const next=tour[tour.indexOf(activity.id)+(x==='tour-next'?1:-1)];
+        const delta=x==='tour-next'?1:-1;
+        if(mode==='regular'){
+          const example=regularTour[regularTour.indexOf(activity)+delta];
+          if(example)location.hash='regular/'+example.id;
+          else if(delta<0)gallery('regular');
+          break;
+        }
+        const next=tour[tour.indexOf(activity.id)+delta];
         if(next&&x==='tour-next'){
           const key='player/'+next,saved=memory.get(key);
           if(saved)saved.at=0;

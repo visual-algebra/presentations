@@ -65,6 +65,31 @@ const Catalog=(()=>{
     ['Fifth power','r6,s4,sr=r5s','rs'],
     ['Shift the second generator','a6,(ab)4,aba=b','ab']
   ],'rs');
+  // Use the inward blue step s⁻¹ from Explorer as the first marking.
+  include('C7rtC6','C₇ ⋊ C₆',42,'r7,s6,sr=r5s',[
+    ['Conjugation by the inverse step','r7,s6,srs^-1=r3'],
+    ['A product of order three','r7,s6,sr=r^-2s,(rs2)3']
+  ],'rs');
+  include('GL23','GL₂(ℤ₃)',48,'a8,b3,(ab)2,a4b=ba4',[
+    ['Move a past b','a8,b3,aba=b^-1,a4b=ba4'],
+    ['An involution and an octagon','a8,b2,(a^-1b)3,a4b=ba4']
+  ]);
+  // Eliminating j = sis⁻¹ keeps the quaternion action visible with two colors.
+  include('Q8rtC9','Q₈ ⋊ C₉',72,'i4,s9,(sis^-1)2=i2,(sis^-1)i=i^-1(sis^-1),s2is^-2=isis^-1',[
+    ['A central square','i4,s9,si2=i2s,(isis^-1)2=i2,s2is^-2=isis^-1']
+  ],'is');
+  include('S5','S₅',120,'a5,b2,(ab)4,(aba^-1b)3,(a2ba^-2b)2',[
+    ['Adjacent and disjoint swaps','a5,b2,(ab)4,(aba^-1)b(aba^-1)=b(aba^-1)b,a2ba^-2b=ba2ba^-2'],
+    ['A four-cycle and a swap','a4,b2,(ab)5,(aba^-1b)3,(a2ba^-2b)3']
+  ]);
+  include('A5xC2','A₅ × C₂',120,'a5,b2,(ab)6,a(ab)3=(ab)3a',[
+    ['Central half-turn','a5,b2,(ab)6,(ab)3=(ba)3'],
+    ['A ten-cycle in the graph','a10,b2,a5b=ba5,(ab)3=a5']
+  ]);
+  include('2I','Binary icosahedral (2I)',120,'a5=b3,b3=(ab)2',[
+    ['The central involution','a10,a5=b3,a5=(ab)2'],
+    ['Orders ten and four','a10,b2=a5,(a^-1b)3=a5']
+  ]);
   include('2O','Binary octahedral (2O)',48,'a4=b3,b3=(ab)2',[
     ['Eight steps and a triangle','a8,b3,a4=(ab)2'],
     ['A shared half-turn','a8,a4=b2,b2=(ab)3']
@@ -92,7 +117,7 @@ const Catalog=(()=>{
     key==='Q8xC3'?['Negative power','a12,b2=a6,ba=a^-5b']:['Change the first generator',rules.replaceAll('a','(ab^-1)')]
   ]);
   const library=targets.concat(extra);
-  for(const t of library)t.identity=/^(v4|a4|s4|a5|a4xc2|s4xc2|trivial)$/.test(t.id)?'e':'1';
+  for(const t of library)t.identity=/^(v4|a4|s4|a5|a4xc2|s4xc2|s5|a5xc2|trivial)$/.test(t.id)?'e':'1';
   const puzzles=[
     ['squares','Conjugate squares','ab=b2a,ba=a2b','Each generator conjugates the other to its square. What is left after just one relation?',
       ['Read ab = b²a as aba⁻¹ = b². Then aba⁻¹b⁻¹ = b.',

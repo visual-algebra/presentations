@@ -115,6 +115,8 @@ function sequences(catalog){
     if(!g.options.length)Object.assign(g,{shape,names:entry.names,rules:entry.rules});
     g.options.push(entry);
   }
+  triple('q8rtc9','Q8rtC9','Rotate the quaternion units','ijs','i4,s9,i2=j2,ji=i^-1j,sis^-1=j,sjs^-1=ij',
+    'Conjugation by s cycles i, j and ij. Which power of s first commutes with both i and j?');
   triple('c2x3','cube','Cube','abc','a2,b2,c2,ab=ba,ac=ca,bc=cb',
     'Each color toggles one coordinate. Which faces close when you make two generators commute?');
   triple('s4','permutahedron','Permutahedron','abc','a2,b2,c2,(ab)3,(bc)3,(ac)2',

@@ -28,7 +28,8 @@ for(const {key} of [...E.entries,...['D3','D4','D5','D6','Q8','Dic6'].map(key=>(
  assert.ok(A.isomorphic(A.target(entry),table),key);
  checked.add(entry.id);
 }
-assert.deepEqual(directory.filter(t=>!checked.has(t.id)).map(t=>t.id),['a5']);
+assert.deepEqual(directory.filter(t=>!checked.has(t.id)).map(t=>t.id),[]);
+assert.deepEqual(excluded.sort(),['C2x4','C2x5','C4xC2x3']);
 console.log(checked.size,'Explorer groups verified. No generating triple:',excluded.join(', '));
 
 // Test every marked generating pair, allowing a swap of the two colors.
@@ -146,3 +147,19 @@ for(const [key,expected] of [['SL23','fourHexagons'],['A4xC2','truncatedCube'],[
   }
  }
 }
+
+// Check the marked diagrams too. Equal group orders would not distinguish
+// the three order-120 groups, or GL₂(ℤ₃) and the binary octahedral group.
+for(const key of ['C7rtC6','GL23','Q8rtC9','S5','A5xC2','2I']){
+ const g=E.create(key),group=all.find(t=>t.key===key);
+ for(const t of group.options){
+  const G=A.graph(A.target(t));
+  if(t.shape)assert.ok(require('../triples').mark(G,t),t.id);
+  assert.doesNotMatch(D.draw(G,t.names).html,/NaN|undefined|Infinity/);
+  const plan=require('../explorer-sites')[G.shape];
+  assert.ok(plan,t.id);
+  for(const [i,v] of G.sites.entries())for(const [c,h] of plan.gens.entries())
+   assert.equal(G.sites[G.nodes[i].next[c+1]],g.step(v,h),t.id);
+ }
+}
+console.log('All six additions match Explorer on every colored edge.');

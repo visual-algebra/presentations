@@ -92,11 +92,11 @@ const Studies=(()=>{
       centers.forEach(([x,y],i)=>{
         const v=xy.length;
         xy.push(...circle(3,55,2*Math.PI*i/5+(layer?0:Math.PI),x,y));
-        blue.push([v,v+1,v+2]);
-        if(!layer)[0,-1,1].forEach((d,t)=>red.push([v+t,15+3*((i+d+5)%5)+t]));
+        red.push([v,v+1,v+2]);
+        if(!layer)[0,-1,1].forEach((d,t)=>blue.push([v+t,15+3*((i+d+5)%5)+t]));
       });
     }
-    return {...diagram('wedd10','One lap or five?',xy,[red,blue],['r','k']),
+    return {...diagram('wedd10','One lap or five?',xy,[red,blue],['k','r']),
       figure:10,walks:['rk2rk2rkrk','rk2rk']};
   }
   const graphs=[
@@ -178,8 +178,8 @@ const Studies=(()=>{
     wedd9:['r6,s2,(rs)2,(rs)3',
       'The red arrows form four hexagons. Repeat a red step followed by a blue step. Starting at vertex 1 takes you around a square. Starting at vertex 2 takes you around a hexagon. Twelve starts give each result.',
       'The two return times force rs = e when imposed everywhere. With s² = e this gives r = s. Both colors swap the two vertices of C₂.'],
-    wedd10:['r2,k3,rk2rk2rkrk,(rk2rk)5',
-      'Trace rk²rk²rkrk from vertex 2. It closes in one pass at this corner of each triangle. From vertex 1 it visits all five outer triangles before returning.',
+    wedd10:['k3,r2,rk2rk2rkrk,(rk2rk)5',
+      'The red arrows k trace triangles. Each blue edge r swaps two vertices. Trace rk²rk²rkrk from vertex 2. It closes in one pass at this corner of each triangle. From vertex 1 it visits all five outer triangles before returning.',
       'Set x = rk²rk. From any start the 30 words xⁱkʲrᵐ with 0 ≤ i < 5, 0 ≤ j < 3 and 0 ≤ m < 2 reach distinct vertices. Their return times are 1, 2, 3, 5 and 6 with counts 1, 5, 10, 4 and 10, matching Wedd’s second clue. Different words reaching the same vertex can have different return times.',
       'Let u = rk²r. Since r² = k³ = e, we have u³ = e. Imposing rk²rk²rkrk = e everywhere gives uk²u⁻¹k = e, so u commutes with k.',
       'Now (uk)³ = e. The last equation says (uk)⁵ = e, so uk = e. Thus r commutes with k. The two independent moves of orders 2 and 3 give C₆. Each vertex collects five corresponding corners.'],

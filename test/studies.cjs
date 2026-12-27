@@ -3,6 +3,11 @@ const counts=[[10,10,5,5,5,5],[8,8,2,4,2],[14,14,7,7],[14,14,7,7],[12,12,12,4],[
 const sizes=[2,2,2,2,4,20,1,1,2,4,8,2,6,8,8,8,16,2,16,16];
 for(const [i,g] of [...S.graphs,...S.mysteries].entries()){
  const rows=A.parse(g.rules.join(','),g.names);
+ if(g.id==='wedd10'){
+  const edges=S.source(g).edges;
+  assert.equal(edges.filter(e=>e.c===1&&!e.two).length,30);
+  assert.equal(edges.filter(e=>e.c===2&&e.two).length,15);
+ }
  if(g.next){
   for(const [v,p] of g.next.entries())for(let c=1;c<=g.names.length;c++)assert.equal(g.next[p[c]][-c],v);
   assert.deepEqual(rows.map(r=>S.analyze(g,r).pass.length),counts[i]);
@@ -17,7 +22,12 @@ for(const [i,g] of [...S.graphs,...S.mysteries].entries()){
   }
   if(on.length===rows.length){
     assert.equal(m.size,g.order||sizes[i],g.title);
-    if(g.next){assert.ok(S.projection(g,G));assert.equal(m.size===g.next.length,g.valid)}
+    if(g.id==='wedd10'){
+  const edges=S.source(g).edges;
+  assert.equal(edges.filter(e=>e.c===1&&!e.two).length,30);
+  assert.equal(edges.filter(e=>e.c===2&&e.two).length,15);
+ }
+ if(g.next){assert.ok(S.projection(g,G));assert.equal(m.size===g.next.length,g.valid)}
     else assert.equal(m.name,g.answer);
   }
  }
