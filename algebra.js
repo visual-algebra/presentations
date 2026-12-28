@@ -311,6 +311,27 @@ function makeAlgebra(rank=2) {
     add();
     return {edges,parent,add,root,step,join,read};
   }
+  // Marked C3 ⋊ DQ8. Write a Pauli element as ±Y^a X^b Z^c.
+  // Each letter inverts C3, and swapping distinct letters changes sign.
+  // Lift Y,X,Z with C3 coordinates 0,1,2. Check every colored edge
+  // and require a bijection, independently of the input relation order.
+  function pauliExtension(m){
+    const images=[0],queue=[0];
+    for(const i of queue){
+      const v=images[i],mask=v&7,sign=v&8;
+      const odd=(mask^(mask>>1)^(mask>>2))&1;
+      for(let c=1;c<=3;c++){
+        const higher=mask>>c;
+        const flip=(higher^(higher>>1))&1;
+        const k=mod((v>>4)+(odd?-1:1)*(c-1),3);
+        const next=16*k+(sign^(flip<<3))+(mask^(1<<(c-1)));
+        const j=m.table[i][c];
+        if(images[j]===undefined){images[j]=next;queue.push(j)}
+        if(images[j]!==next)return false;
+      }
+    }
+    return new Set(images).size===48;
+  }
   function tableModel(table){
     const key=(w,v=0)=>{
       if(w.big){
@@ -497,6 +518,10 @@ function makeAlgebra(rank=2) {
     const m=enumerate(rs);
     if(m){
       if(m.size===2)m.name='C₂';
+      if(m.size===48&&pauliExtension(m)){
+        m.name='C₃ ⋊ DQ₈';
+        m.reason+=' Each generator inverts the normal C₃. The fourth power of the first two generators’ product generates this C₃. Setting it equal to the identity leaves DQ₈.';
+      }
       return m;
     }
     return {name:'',kind:'partial',size:null,rs,reason:'The three-color search reached its limit.'};

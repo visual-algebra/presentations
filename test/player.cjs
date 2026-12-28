@@ -99,3 +99,26 @@ for(const t of groups.find(g=>g.id==='2o').options){
   assert.ok(Math.hypot(p.x+q.x,p.y+q.y)<1e-6);
  }
 }
+
+// The penultimate DQ₈ step has a normal C₃, inverted by every letter.
+{
+ const t=groups.find(g=>g.id==='dq8').options[0];
+ const rows=A.parse(t.rules.slice(0,-1).join(','),t.names);
+ const m=A.solve(rows.map(r=>r.rel),t.names);
+ assert.equal(m.name,'C₃ ⋊ DQ₈');
+ const cover=A.graph(m);
+ require('../graph').layout(cover);
+ assert.equal(cover.nodes.filter(v=>v.rim).length,24);
+ for(const v of cover.nodes.filter(v=>v.rim)){
+  const u=cover.nodes[v.next[3]];
+  assert.ok(!u.rim&&Math.abs(v.x*u.y-v.y*u.x)<1e-6);
+ }
+ assert.equal(m.size,48);
+ const c=A.word('(yx)4',t.names);
+ assert.notEqual(m.key(c),0);
+ assert.equal(m.key([...c,...c,...c]),0);
+ for(const i of [1,2,3])assert.equal(m.key([i,...c,i,...c]),0);
+ assert.equal(A.inspect({rows:rows.reverse(),names:t.names}).name,m.name);
+ const other=groups.find(g=>g.id==='s4xc2').options.find(t=>t.names.length===3);
+ assert.notEqual(A.inspect({rows:A.parse(other.rules.join(','),other.names),names:other.names}).name,m.name);
+}

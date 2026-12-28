@@ -12,7 +12,7 @@ const {pathToFileURL}=require('node:url');
   const shot=async id=>{if(process.env.SCREENSHOTS)await p.screenshot({path:'/private/tmp/pres-'+id+'.png'})};
   const go=async h=>{
    await p.evaluate(h=>location.hash=h,h);
-   await p.waitForFunction(h=>document.querySelector('#activity h2')?.innerText.includes(h),h.includes('dic6')?'Dic₆':h==='build/torus'?'C₁₂':'C₆');
+   await p.waitForFunction(h=>document.querySelector('#activity h2, #choices .minor')?.innerText.includes(h),h.includes('dic6')?'Dic₆':h==='build/torus'?'C₁₂':'C₆');
    await idle();
   };
   const next=async()=>{await click('[data-action=next]:visible');await idle()};

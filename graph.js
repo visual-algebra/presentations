@@ -317,6 +317,27 @@ const Diagram=(()=>{
         }
       }
     }
+    // Generalized Petersen G(24,5). Verify the full marked action so
+    // unrelated groups of order 48 keep their own layouts. Index mod 8
+    // agrees with the rim and spokes of the DQ₈ quotient.
+    function pauliCover(){
+      if(N!==48||!full)return false;
+      const outer=[0];
+      for(let i=1;i<24;i++)outer.push(P[outer[i-1]].next[i%2?2:1]);
+      const inner=outer.map(v=>P[v].next[3]);
+      if(new Set([...outer,...inner]).size!==48)return false;
+      for(let i=0;i<24;i++){
+        const c=i%2?1:2;
+        for(const [v,w,k] of [[outer[i],outer[(i+1)%24],c],
+          [inner[i],inner[(i+5)%24],c],[outer[i],inner[i],3]]){
+          if(P[v].next[k]!==w||P[w].next[k]!==v)return false;
+        }
+      }
+      ring(outer,420,28);ring(inner,305,28);
+      outer.forEach(v=>P[v].rim=true);
+      P.forEach(p=>p.solid=true);
+      return true;
+    }
     if(!G.xy&&G.rank===2)triples.placePair(G);
     if(G.sites){
       G.xy=triples.project(G);
@@ -378,7 +399,7 @@ const Diagram=(()=>{
     }else if(G.rank===3){
       if(full){
         if(N<=2)finite();
-        else ring(P.map((_,i)=>i),174,24,-Math.PI/2);
+        else if(!pauliCover())ring(P.map((_,i)=>i),174,24,-Math.PI/2);
       }else if(G.periods?.every(m=>m===3))mirrors();
       else if(G.kind==='tree3'){
         put(0,0,0,23);

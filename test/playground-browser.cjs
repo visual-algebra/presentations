@@ -24,11 +24,11 @@ const {pathToFileURL}=require('node:url');
     }
   };
   await p.goto(base+'#free');await idle();
-  assert.ok(!await p.isChecked('#highlight-merges'));
+  assert.ok(await p.isChecked('#highlight-merges'));
   await rank(1);assert.match(await p.innerText('#group'),/ℤ/);
   assert.equal(await count(),7);assert.equal(await p.locator('#walk [data-action=step]').count(),2);
   await p.check('#color-nodes');assert.equal(await p.locator('#color-key button').count(),6);
-  await p.check('#highlight-merges');await type('a6');
+  await p.check('#animate-merge');await type('a6');
   await p.waitForSelector('.morph [data-merge]');
   const fills=await p.locator('.morph [data-merge] circle:last-of-type').evaluateAll(els=>els.map(e=>e.getAttribute('fill')));
   assert.equal(fills.length,2);assert.equal(new Set(fills).size,1);

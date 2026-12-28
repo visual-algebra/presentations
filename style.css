@@ -124,8 +124,9 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--green);margin:0;f
 #replay{padding:7px 10px;gap:4px;color:var(--green)}
 .control button{padding:6px 7px;border-radius:6px;font-size:13px}
 .zoom{margin-left:auto}
+.dq-operator{font-family:Book,Georgia,serif;font-style:normal;letter-spacing:normal}
 #relation-strip{padding:10px 14px 0;text-align:center;font-size:clamp(18px,2vw,24px);line-height:1.7;color:#103f39}
-#relation-strip span{display:inline-block;max-width:100%;vertical-align:middle}
+#relation-strip > span:not(.dq-operator){display:inline-block;max-width:100%;vertical-align:middle}
 #relation-strip .added{background:#ffdf82;color:#422e06;border-radius:5px;padding:0 5px}
 #caption{text-align:center;font-size:12.5px;color:var(--muted);padding:10px var(--pad);line-height:1.5}
 #walk{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;border-top:1px solid var(--line);padding:16px var(--pad);min-height:81px}
@@ -481,3 +482,7 @@ dialog .heading .tools{margin-left:auto}
 .experiment-links a:hover{background:var(--mint)}
 @media(max-width:960px){.experiments>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:500px){.experiments>div{grid-template-columns:1fr}.experiments .group-choice svg{width:65px;float:left;margin:0 12px 0 0}}
+
+.pauli-product{white-space:nowrap;font:normal 1em Book,"Cambria Math","Apple Symbols",serif;letter-spacing:normal;word-spacing:.04em}
+.pauli-product i{font:normal 1em Letter,Georgia,serif}
+.pauli-product sub{font:normal .71em Book,serif;vertical-align:-.24em;line-height:0}

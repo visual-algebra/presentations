@@ -11,13 +11,18 @@ const {pathToFileURL}=require('node:url'),fs=require('node:fs');
   const triple=process.argv.includes('--triple'),dq=process.argv.includes('--dq8');
   await p.goto(pathToFileURL('dist/Group presentations.html').href+(dq?'#player/dq8/0':triple?'#player/s4/8':'#player/d3/0'));
   await p.waitForSelector('#plot svg');
-  await p.check('#show-relations');
+  assert.ok(await p.isChecked('#show-relations'));
+  assert.ok(await p.isChecked('#highlight-merges'));
   const strip=p.locator('#relation-strip');
   assert.match(await strip.innerText(),/∅/);
   await btn('auto');await p.locator('#speed').fill('0');await btn('autoplay');
   for(let i=1;i<=(dq?6:triple?7:3);i++){
-   await p.waitForFunction(n=>document.querySelectorAll('#relation-strip span').length===n,i);
+   await p.waitForFunction(n=>document.querySelectorAll('#relation-strip > span:not(.dq-operator)').length===n,i);
    assert.equal(await strip.locator('.added').count(),1);
+   if(dq&&i===5){
+     assert.match(await strip.textContent(),/≅ C3 ⋊ DQ8$/);
+     assert.equal(await strip.locator('.pauli-product sub').count(),2);
+   }
    console.log(await strip.innerText());
   }
   assert.ok((await strip.innerText()).endsWith('≅ '+(dq?'DQ₈':triple?'S₄':'D₃')));

@@ -18,7 +18,8 @@
   all('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
   const btn=(action,label,cls='',attr='')=>'<button type="button" data-action="'+action+'" class="'+cls+'" '+attr+'>'+label+'</button>';
   const ic=(action,key,label,attr='')=>btn(action,icon(key,16),'','title="'+label+'" aria-label="'+label+'" '+attr);
-  const groupName=s=>s.replace(/C([₂₃₄])([²³])/g,'<span>C<span class="scripts"><span>$1</span><span>$2</span></span></span>');
+  const operators=s=>s.replace(/C₃ ⋊ DQ₈/g,'<bdi class="pauli-product"><i>C</i><sub>3</sub> ⋊ DQ<sub>8</sub></bdi>').replace(/DQ(?=[₀-₉])/g,'<span class="dq-operator">DQ</span>');
+  const groupName=s=>operators(s).replace(/C([₂₃₄])([²³])/g,'<span>C<span class="scripts"><span>$1</span><span>$2</span></span></span>');
   const math=s=>'<span class="math">'+s+'</span>';
   // Keep paths chronological in the engine, regardless of notation.
   let rtl=get('rtl')==='yes';
@@ -211,7 +212,7 @@
   }
   function renderSequence(){
     const manual=playMode==='manual',t=groupFor(activity.groupId);
-    $('#choices').innerHTML='<p class="minor">Presentation · '+choicesFor(t)+'</p>'+
+    $('#choices').innerHTML='<p class="minor">'+groupName(t.name)+' · order '+t.order+' · '+choicesFor(t)+'</p>'+
       btn('choose-series',activity.label+icon('down'),'version','data-key="'+t.id+'"');
     $('#rules').innerHTML='<div class="row minor"><span>Relation order</span><span>Step '+at+' of '+rows.length+'</span></div>'+
       rows.map((r,i)=>'<div class="seq-row '+(i<at?'applied':i===at?'upcoming':'')+'" data-pos="'+i+'" draggable="'+(i>=at&&!playing)+'">'+
@@ -438,10 +439,10 @@
     all('nav button').forEach(b=>b.classList.toggle('active',b.dataset.action===(goal?'challenges':mode==='player'?'groups':item?'explore':'free')));
     $('#activity').hidden=!item;
     if(item){
-      const title=mode==='player'?'Present '+item.title+' · order '+item.order:mode==='build'?'Build '+goal.name:item.title;
+      const title=mode==='player'?'':mode==='build'?'Build '+goal.name:item.title;
       const prompt=mode==='player'?item.hint||'Drag the remaining relations or use the arrows to reorder them. Choose Manual or Animate.':mode==='build'?'Find a minimal presentation for this '+goal.order+'-vertex graph. Can you do it with fewer relations?':
         mode==='trim'?'Switch off relations while keeping '+goal.name+' of order '+goal.order+'. Stop when every remaining relation is essential.':promptFor(item);
-      $('#activity').innerHTML='<div class="row"><div><h2>'+groupName(title)+'</h2><p>'+prompt+'</p></div>'+btn(mode==='player'?'groups':kind,(mode==='player'?'Change group':goal?'Change challenge':'Change example')+icon('down',16))+'</div>';
+      $('#activity').innerHTML='<div class="row"><div>'+(title?'<h2>'+groupName(title)+'</h2>':'')+'<p>'+prompt+'</p></div>'+btn(mode==='player'?'groups':kind,(mode==='player'?'Change group':goal?'Change challenge':'Change example')+icon('down',16))+'</div>';
     }
     $('#rules').classList.toggle('choose',['collapse','mystery','regular'].includes(mode));
     $('#entry').hidden=['collapse','trim','mystery','regular','player'].includes(mode);
@@ -787,7 +788,7 @@
     const shown=view==='target'?rows.map(r=>({text:eq(r)})):relations;
     strip.innerHTML='⟨'+names.join(', ')+' | '+(shown.map(r=>
       '<span class="'+(r.added?'added':'')+'">'+r.text+'</span>').join(', ')||'∅')+'⟩'+
-      (view==='target'?' ≅ '+activity.title:isomorphism);
+      operators(view==='target'?' ≅ '+activity.title:isomorphism);
   }
   function draw(reset=false){
     if(!model)return;

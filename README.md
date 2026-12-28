@@ -6,7 +6,7 @@ Open [Group presentations.html](dist/Group%20presentations.html) in a browser. T
 
 ## Saving an animation
 
-Select **Show relations** to display the growing presentation below the graph. Newly added relations appear in gold. For a collapse or sequence, **Include relations below the graph** in the Export dialog lets you change this choice without replaying the animation.
+**Show relations** is on by default and displays the growing presentation below the graph. Newly added relations appear in gold. For a collapse or sequence, **Include relations below the graph** in the Export dialog lets you change this choice without replaying the animation.
 
 Use **Export** above the Cayley graph to save a walk, a collapse or an animated sequence. Use **Play again** to include a complete sequence from the beginning. Choose **MP4 video** for full HD playback or **Animated GIF** for a continuous loop. MP4 appears when the browser can encode H.264. The browser creates the file locally, including in the standalone edition.
 
@@ -19,7 +19,7 @@ Select **Groups** from any screen to choose among all 111 groups, or pick a feat
 - **Animate moves** slides the visible neighborhood around you as you walk. On complete graphs a marker follows the edges. The identity is gold, your position is mint, and other group vertices are gray.
 - **Animate collapse** tracks old vertices to their images when adding equations. Both animation options start on unless your system requests reduced motion.
 - **View Cayley graph** lets you inspect and walk the final graph at any step. **Back to step** returns to the current presentation with its history intact.
-- **Highlight merges** turns on a short colored preview before each animated collapse. Each set of visible vertices that will merge gets its own color for that step. This option starts off.
+- **Highlight merges** turns on a short colored preview before each animated collapse. Each set of visible vertices that will merge gets its own color for that step. This option starts on.
 - **Color nodes** gives words the same color when they reach the same element of the final group. In **D₃ → Standard**, compare f and f⁻¹ on the free tree. Select blue to follow their images, turn on **Original words**, then apply f² = e. In Free play, choose a group for the colors. If an active relation fails in that group, coloring pauses until the map is well defined again.
 - **Layout** appears for cyclic groups with independent generators of coprime orders. Switch between Circle and Grid without changing the edges. For C₆, compare **Three nested pairs** with **2 rings of 3**, then compare the triangles with D₃. The inner red cycle reverses only in D₃.
 - **Expand** keeps playback controls available. Select **Home** in the header to return to the activity directory.
