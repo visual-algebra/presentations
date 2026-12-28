@@ -360,7 +360,7 @@
     modal('What can the app prove?', '<h3>Finite order</h3><p>Some groups have exact normal forms. For others, the app fills a table of moves, identifying vertices only when an equation or an inverse forces them together. A completed table is checked at every vertex.</p>'+
       '<h3>Infinite order</h3><p>The symbol ∞ requires a proof, such as a normal form with an unbounded coordinate or a map onto an infinite group. A large picture alone cannot establish this.</p>'+
       '<h3>Unknown order</h3><p>The search has a work limit. A partial graph shows only the identifications proved so far. Distinct dots might still merge. In general, no algorithm can always decide even whether a finite presentation gives the trivial group.</p>'+
-      '<h3>How much is visible?</h3><p>Complete graphs are drawn through order 128. Otherwise the graph shows a neighborhood of your current word, with dashed edges leading farther. Radius changes how many steps you see. Zoom changes the scale.</p>'+
+      '<h3>How much is visible?</h3><p>For groups of order 128 or less, the app shows every vertex. Otherwise the graph shows a neighborhood of your current word, with dashed edges leading farther. Radius changes how many steps you see. Zoom changes the scale.</p>'+
       '<p>Try <a class="link" href="#example/large">Ten million vertices</a> and turn off the long relation. Watch the order as well as the graph.</p>');
   }
   function help(){
@@ -837,9 +837,9 @@
     $('[data-action=less]').disabled=mine.radius<=2;
     $('[data-action=more]').disabled=mine.radius>=mine.maxRadius;
     $('#replay').hidden=!replay||targetOnly;
-    const detail=G.full?G.nodes.length+(G.nodes.length===1?' vertex':' vertices')+' · Complete graph':
+    const detail=G.full?G.nodes.length+(G.nodes.length===1?' vertex':' vertices'):
       G.nodes.length+' visible vertices · '+(G.exact?'Dashed edges continue beyond this view':'Partial graph, more vertices may merge');
-    $('#caption').textContent=G.depth?'Drag to rotate · 12 squares, 8 hexagons, 6 octagons':detail+(G.edges.some(e=>e.two)?' · Lines without arrows go both ways':'');
+    $('#caption').textContent=G.depth?'Drag to rotate · 12 squares, 8 hexagons, 6 octagons':detail;
     const w=targetOnly?targetWalk:walk;
     const here=G.nodes[G.here];
     const art=G.style==='Portrait'&&!G.paint&&Portraits[G.shape];
