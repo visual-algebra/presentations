@@ -765,11 +765,36 @@
     field.innerHTML=options.map(s=>'<option>'+s+'</option>').join('');
     field.value=options.includes(layoutStyle)?layoutStyle:options[0];
   }
+  const showRelations=$('#show-relations');
+  showRelations.onchange=renderRelations;
+  function renderRelations(){
+    const strip=$('#relation-strip');
+    strip.hidden=!showRelations.checked||view==='source'||(view==='target'&&mode!=='player');
+    if(!model)return;
+    const current=active(rows);
+    // Compare occurrences, so even a redundant copy gets its own highlight.
+    const previous=(replay?.old.presentationRows||current).map(r=>eq(r));
+    const relations=current.map(r=>{
+      const text=eq(r),i=previous.indexOf(text);
+      if(i>=0)previous.splice(i,1);
+      return {text,added:i<0};
+    });
+    model.graph.presentationRows=current;
+    const known=Number.isFinite(model.size)&&model.size<=128&&model.name;
+    const isomorphism=known?' ≅ '+(known==='{e}'&&identity==='1'?'{1}':known):'';
+    model.graph.presentation={generators:names.join(', '),relations,isomorphism};
+    if(strip.hidden)return;
+    const shown=view==='target'?rows.map(r=>({text:eq(r)})):relations;
+    strip.innerHTML='⟨'+names.join(', ')+' | '+(shown.map(r=>
+      '<span class="'+(r.added?'added':'')+'">'+r.text+'</span>').join(', ')||'∅')+'⟩'+
+      (view==='target'?' ≅ '+activity.title:isomorphism);
+  }
   function draw(reset=false){
     if(!model)return;
     if(reset){zoom=1;pan=[0,0]}
     $('[data-action=labels]').hidden=false;
     tourControls();
+    renderRelations();
     if(mode==='regular'){studyDraw();return}
     $('#switch').hidden=!goal;
     $('#switch').innerHTML=goal?[['mine','Your graph'],['target','Target · '+goal.name],['both','Both']].map(([k,v])=>btn(k,v,view===k?'active':'')).join(''):'';

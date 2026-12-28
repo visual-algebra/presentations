@@ -88,7 +88,7 @@ const AnimationExport=(()=>{
     cancelAnimationFrame(rec.id);recording=null;
     const frames=rec.frames;
     if(frames.length<2){rec.complete(null);return}
-    latest={name:rec.name,duration:Math.max(700,frames.at(-1).ms),frame:t=>{
+    latest={name:rec.name,presentations:[...new Set(frames.map(f=>f.presentation).filter(Boolean))],duration:Math.max(700,frames.at(-1).ms),frame:t=>{
       const target=t*frames.at(-1).ms;
       return frames.findLast(f=>f.ms<=target)||frames[0];
     }};
@@ -111,7 +111,7 @@ const AnimationExport=(()=>{
         if(!svg)return finish();
         last=current;
         const prev=rec.frames.at(-1);
-        const frame=prev?.body===svg.body?prev:svg;
+        const frame=prev?.body===svg.body&&prev.presentation===svg.presentation?prev:svg;
         rec.frames.push({...frame,ms:current-now});
         if(frame!==prev)rec.bytes+=svg.body.length*2;
         if(rec.bytes>48000000){
@@ -239,11 +239,70 @@ const AnimationExport=(()=>{
     }
     return {fps:10,add,result:()=>new Blob([...chunks,bytes(59)],{type:'image/gif'}),close(){}};
   }
-  async function paint(ctx,frame){
+  // Reserve the same footer height throughout a clip, even when a new
+  // equation wraps to a second line. Measure at the actual output resolution.
+  function relationFooter(ctx,steps){
+    const {width,height}=ctx.canvas,scale=width/960;
+    const captions=new Set(steps.flatMap(s=>[s.before,s.after]).filter(Boolean));
+    const layouts=new Map();
+    let size=26*scale,lines;
+    function layout({generators,relations,isomorphism}){
+      const tokens=[{text:'⟨'+generators+' |'},...(relations.length?relations:[{text:'∅'}])];
+      const rows=[{items:[],width:0}];
+      tokens.forEach(({text,added},i)=>{
+        const suffix=i===tokens.length-1?'⟩'+isomorphism:i?',':'';
+        const w=ctx.measureText(text).width+size*.36;
+        const total=w+ctx.measureText(suffix).width;
+        let row=rows.at(-1);
+        if(row.width&&row.width+total>width*.94){
+          row={items:[],width:0};rows.push(row);
+        }
+        row.items.push({text,added,w,suffix,x:row.width});
+        row.width+=total;
+      });
+      return rows;
+    }
+    for(;;){
+      ctx.font=size+'px Georgia, serif';
+      lines=1;
+      for(const p of captions){
+        const rows=layout(p);layouts.set(p,rows);lines=Math.max(lines,rows.length);
+      }
+      if(lines*size*1.55<=height*.3||size<=scale*10)break;
+      size-=scale;
+    }
+    const step=Math.min(size*1.55,height*.4/lines),space=step*lines+18*scale;
+    function draw(p,initial){
+      const rows=layouts.get(p);
+      if(!rows)return;
+      ctx.save();
+      ctx.font=size+'px Georgia, serif';ctx.textBaseline='middle';
+      ctx.translate(width/2,height-space/2);
+      ctx.scale(1,Math.min(1,step/(size*1.4)));
+      rows.forEach((row,i)=>{
+        ctx.save();
+        ctx.scale(Math.min(1,width*.96/row.width),1);
+        ctx.translate(-row.width/2,(i-(rows.length-1)/2)*size*1.55);
+        for(const {text,x,w,added,suffix} of row.items){
+          if(added&&!initial){
+            ctx.fillStyle='#ffdf82';ctx.beginPath();
+            ctx.roundRect(x,-size*.72,w,size*1.35,size*.18);ctx.fill();
+          }
+          ctx.fillStyle='#103f39';ctx.fillText(text,x+size*.18,0);
+          if(suffix)ctx.fillText(suffix,x+w,0);
+        }
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+    return {space,draw};
+  }
+  async function paint(ctx,frame,footer,initial){
     if(!frame||!(frame.w>0&&frame.h>0))throw Error('No visible diagram');
-    const {width,height}=ctx.canvas;
+    const {width,height:fullHeight}=ctx.canvas;
+    const height=fullHeight-(footer?.space||0);
     const k=Math.min((width-36)/frame.w,(height-28)/frame.h);
-    const svg='<svg xmlns="'+ns+'" width="'+width+'" height="'+height+'"><style>'+
+    const svg='<svg xmlns="'+ns+'" width="'+width+'" height="'+fullHeight+'"><style>'+
       esc(animationStyles+' svg *{animation:none!important;transition:none!important}')+'</style>'+
       '<rect width="100%" height="100%" fill="white"/><g transform="translate('+((width-k*frame.w)/2)+' '+((height-k*frame.h)/2)+') scale('+k+')">'+frame.body+'</g></svg>';
     const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
@@ -251,13 +310,16 @@ const AnimationExport=(()=>{
       const image=new Image();
       await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=url});
       ctx.drawImage(image,0,0);
+      const step=frame.presentation;
+      if(footer&&step)footer.draw(initial?step.before:step.after,initial);
     }finally{URL.revokeObjectURL(url)}
   }
 
-  async function encode(source,format,signal,progress){
+  async function encode(source,format,signal,progress,includeRelations){
     const canvas=document.createElement('canvas'),video=format==='mp4';
     canvas.width=video?1920:960;canvas.height=video?1080:540;
     const ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:!video});
+    const footer=includeRelations?relationFooter(ctx,source.presentations):null;
     const writer=video?videoWriter(canvas):gifWriter(canvas,ctx);
     const count=Math.ceil(source.duration*writer.fps/1000),lead=Math.round(.45*writer.fps);
     const total=lead+count+Math.round(1.7*writer.fps);
@@ -267,7 +329,8 @@ const AnimationExport=(()=>{
         if(signal.aborted)return;
         const t=Math.min(1,Math.max(0,(i-lead)/count));
         const frame=source.frame(t);
-        if(!prev||frame?.body!==prev.body)await paint(ctx,frame);
+        if(!prev||frame?.body!==prev.body||footer&&(i===lead||frame.presentation!==prev.presentation))
+          await paint(ctx,frame,footer,i<lead);
         prev=frame;
         await writer.add(i);
         if(performance.now()-lastYield>85){
@@ -297,7 +360,7 @@ const AnimationExport=(()=>{
       [hidden]{display:none!important}progress{width:100%;accent-color:#096b60}
       #close{padding:6px 13px;margin:16px 0 0 auto}
     </style><dialog aria-labelledby="title"><h2 id="title">Export animation</h2><p id="description"></p>
-      <div id="choices"><button data-type="mp4" hidden>MP4 video<small>Full HD · Play once in a slide or video player</small></button>
+      <div id="choices"><label hidden><input type="checkbox" id="include-relations"> Include relations below the graph</label><button data-type="mp4" hidden>MP4 video<small>Full HD · Play once in a slide or video player</small></button>
       <button data-type="gif">Animated GIF<small>960 × 540 · Loop continuously in a slide or webpage</small></button></div>
       <progress hidden max="1" aria-label="Export progress"></progress>
       <p id="status" role="status"></p><a hidden>Save again</a><button id="close">Close</button></dialog>`;
@@ -326,6 +389,11 @@ const AnimationExport=(()=>{
     }
     $('#description').textContent=source?source.name+' · About '+Math.round(source.duration/1000+2.15)+' seconds, with a brief pause at each end.':'Play an animation first, then choose Export to save the most recent motion.';
     if(!source)return;
+    const include=$('#include-relations');
+    if(source.presentations?.length){
+      include.parentElement.hidden=false;
+      include.checked=document.querySelector('#show-relations')?.checked||false;
+    }
     choices.hidden=false;
     choices.onclick=async e=>{
       const format=e.target.closest('button')?.dataset.type;
@@ -334,7 +402,7 @@ const AnimationExport=(()=>{
       const update=p=>{meter.value=p;status.textContent='Preparing '+format.toUpperCase()+'… '+Math.round(p*100)+'%'};
       try{
         update(0);
-        const blob=await encode(source,format,abort.signal,update);
+        const blob=await encode(source,format,abort.signal,update,include.checked);
         if(abort.signal.aborted)return;
         const name=source.name.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,90);
         link.href=URL.createObjectURL(blob);link.download=(name||'Visual-Algebra')+'.'+format;

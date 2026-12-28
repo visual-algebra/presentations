@@ -6,17 +6,21 @@ const Motion=(()=>{
     const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
     parent.append(el);return el;
   }
-  function frame(svg,layer,duration,update,done,hold=0,sequencePause=null){
+  const ease=u=>u*u*(3-2*u);
+  function frame(svg,layer,duration,update,done,hold=0,sequencePause=null,presentation=null){
     const begin=performance.now();
     function tick(now){
       if(!svg.isConnected||!layer.isConnected)return;
       const u=Math.min(1,Math.max(0,(now-begin-hold)/duration));
       if(u===1){layer.remove();done?.();return}
-      update(u*u*(3-2*u));requestAnimationFrame(tick);
+      update(ease(u),u);requestAnimationFrame(tick);
     }
     tick(begin);
-    AnimationExport.watch('Cayley graph',()=>AnimationExport.snapshot(
-      document.querySelectorAll('#plot figure > svg')),duration+hold+100+(sequencePause||0),sequencePause!==null);
+    AnimationExport.watch('Cayley graph',()=>{
+      const shot=AnimationExport.snapshot(document.querySelectorAll('#plot figure > svg'));
+      if(shot&&presentation)shot.presentation=presentation;
+      return shot;
+    },duration+hold+100+(sequencePause||0),sequencePause!==null);
   }
   function anchors(G,indices){
     const queue=[],result=indices.slice();
@@ -95,8 +99,19 @@ const Motion=(()=>{
     }else{
       const oldIds=original.map((p,i)=>track(prev[i],p,G.nodes[to[i]]||G.nodes[0],old.nodes[i].r,false,map[i]<0));
       const newIds=G.nodes.map((p,i)=>reverse[i]>=0?oldIds[reverse[i]]:track(next[i],original[from[i]]||original[0],p,p.r,true,false));
-      lines=old.edges.map(e=>({...e,i:oldIds[e.i],j:oldIds[e.j]}));
-      for(const e of G.edges)if(reverse[e.i]<0||reverse[e.j]<0)lines.push({...e,i:newIds[e.i],j:newIds[e.j]});
+      // Keep one label per image as the preimages converge. The other
+      // copies still contribute their edges until the vertices meet.
+      map.forEach((j,i)=>{
+        if(j>=0&&reverse[j]!==i)tracks[oldIds[i]].duplicate=true;
+      });
+      const bends=new Map();
+      for(const e of G.edges){
+        bends.set([e.i,e.j,e.c].join(),e.bend||0);
+        if(e.two)bends.set([e.j,e.i,e.c].join(),-(e.bend||0));
+      }
+      lines=old.edges.map(e=>({...e,i:oldIds[e.i],j:oldIds[e.j],
+        endBend:bends.get([map[e.i],map[e.j],e.c].join())||0}));
+      for(const e of G.edges)if(reverse[e.i]<0||reverse[e.j]<0)lines.push({...e,i:newIds[e.i],j:newIds[e.j],bend:0,endBend:e.bend||0});
     }
     // Use only proved images in this step. The animation also has
     // nearest-neighbor anchors for offscreen vertices, which aren't merges.
@@ -123,9 +138,16 @@ const Motion=(()=>{
     }
     const actual=[svg.querySelector(':scope>.edges'),svg.querySelector(':scope>.vertices')];
     const duration=walking?620:1050;
-    frame(svg,layer,duration,t=>{
-      const reveal=walking?0:Math.max(0,(t-.76)/.24);
-      actual.forEach(el=>el.style.opacity=reveal);layer.style.opacity=1-reveal;
+    // A crossfade between two different positions looks like a jump.
+    // Finish the motion first, then blend labels and exact curve artwork
+    // at coincident centers. Walk already carries its destination artwork.
+    const landing=.84;
+    frame(svg,layer,duration,(progress,u)=>{
+      const t=walking?progress:ease(Math.min(1,u/landing));
+      const reveal=walking?0:ease(Math.max(0,(u-landing)/(1-landing)));
+      actual[0].style.opacity=reveal;
+      actual[1].style.opacity=walking||t<1?0:1;
+      layer.style.opacity=1-reveal;
       if(source){
         const fade=Math.min(1,t/.24);
         source.style.opacity=1-fade;
@@ -137,17 +159,19 @@ const Motion=(()=>{
         v.r=p.r*(v.enter?0:1-t)+q.r*(v.exit?0:t);
         v.alpha=v.enter?t:v.exit?1-t:1;
         v.node.setAttribute('transform','translate('+v.x+' '+v.y+') scale('+v.r/v.base+')');
-        v.node.setAttribute('opacity',v.alpha*v.opacity);
+        const copyFade=v.duplicate?ease(Math.max(0,(t-.84)/.16)):0;
+        v.node.setAttribute('opacity',v.alpha*v.opacity*(1-copyFade));
         v.fadeOut?.setAttribute('opacity',1-t);
         v.fadeIn?.setAttribute('opacity',t);
       }
-      edges.innerHTML=lines.map(({i,j,c,two,bend,traced})=>{
+      edges.innerHTML=lines.map(({i,j,c,two,bend,endBend=0,traced})=>{
         const p=tracks[i],q=tracks[j];
         if(i!==j&&Math.hypot(p.x-q.x,p.y-q.y)<p.r+q.r+(walking?0:4))return '';
-        const d=i===j?Diagram.loop(p,c,G.rank):Diagram.line(p,q,c,two,(bend||0)*(walking?1:split?t:fit*(1-t)));
+        const d=i===j?Diagram.loop(p,c,G.rank):Diagram.line(p,q,c,two,(bend||0)*(walking?1:split?t:fit*(1-t))+endBend*t);
         return '<g '+(traced?'class="traced" ':'')+'opacity="'+Math.min(p.alpha,q.alpha)+'">'+d+'</g>';
       }).join('');
-    },()=>actual.forEach(el=>el.style.opacity=''),hold,sequencePause);
+    },()=>actual.forEach(el=>el.style.opacity=''),hold,sequencePause,
+      walking?null:{before:old.presentation,after:G.presentation});
     return duration+hold;
   }
   // On a complete graph the layout stays fixed and the marker follows

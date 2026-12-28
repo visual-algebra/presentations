@@ -6,6 +6,8 @@ Open [Group presentations.html](dist/Group%20presentations.html) in a browser. T
 
 ## Saving an animation
 
+Select **Show relations** to display the growing presentation below the graph. Newly added relations appear in gold. For a collapse or sequence, **Include relations below the graph** in the Export dialog lets you change this choice without replaying the animation.
+
 Use **Export** above the Cayley graph to save a walk, a collapse or an animated sequence. Use **Play again** to include a complete sequence from the beginning. Choose **MP4 video** for full HD playback or **Animated GIF** for a continuous loop. MP4 appears when the browser can encode H.264. The browser creates the file locally, including in the standalone edition.
 
 ## Home and presentation player
